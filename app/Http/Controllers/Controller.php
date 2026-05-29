@@ -134,9 +134,7 @@ class Controller extends BaseController
                 ->where('anak.no_kk', $no_kk)
                 ->where('sk.hubungan_dengan_kk', 'Anak')
                 ->where('anak.status_hidup', 'Hidup')
-                ->where('anak.status_data', 'Aktif')
-                ->whereDate('anak.tanggal_lahir', '>=', now()->subYears(5))
-                ->select('anak.id_penduduk', 'anak.nama_lengkap', 'anak.nik')
+                ->select('anak.id_penduduk', 'anak.nama_lengkap', 'anak.nik', 'anak.tanggal_lahir')
                 ->orderBy('anak.nama_lengkap')
                 ->get();
         }
@@ -338,9 +336,8 @@ class Controller extends BaseController
             'updated_at' => now(),
         ]);
 
-            return redirect()->route('dashboard')
-        ->with('success', 'Dokumentasi kajian berhasil disimpan!')
-        ->with('tab', 'kajian'); // <-- tetap pakai tab
+            return redirect()->route('dashboard', ['tab' => 'kajian'])
+                ->with('success', 'Dokumentasi kajian berhasil disimpan!');
     }
     // ========================
 // SERAPAN MBG - CRUD
@@ -389,11 +386,20 @@ public function storeSerapanMbg(Request $request)
         'updated_at' => now(),
     ]);
 
-    return redirect()->back()
-        ->with('success', 'Data serapan MBG berhasil disimpan!')
-        ->with('tab', 'serapanMbg');
+    return redirect()->route('dashboard', ['tab' => 'serapanMbg'])
+        ->with('success', 'Data serapan MBG berhasil disimpan!');
 
 }
+    public function jadwalKajian()
+    {
+        return redirect()->route('dashboard', ['tab' => 'kajian']);
+    }
+
+    public function serapanMbgList()
+    {
+        return redirect()->route('dashboard', ['tab' => 'serapanMbg']);
+    }
+
     // ========================
     // CRUD LAINNYA (BANSOS, POSYANDU, DLL)
     // ========================
@@ -434,17 +440,15 @@ public function storeSerapanMbg(Request $request)
             'jumlah_kk'  => 'required|integer|min:0',
         ]);
         Dusun::create($request->only(['nama_dusun', 'jumlah_kk']));
-        return redirect()->route('dashboard')
-            ->with('success', 'Dusun berhasil ditambahkan!')
-            ->with('tab', 'statistik');
+        return redirect()->route('dashboard', ['tab' => 'statistik'])
+            ->with('success', 'Dusun berhasil ditambahkan!');
     }
 
     public function destroyDusun($id)
     {
         Dusun::findOrFail($id)->delete();
-        return redirect()->route('dashboard')
-            ->with('success', 'Dusun berhasil dihapus!')
-            ->with('tab', 'statistik');
+        return redirect()->route('dashboard', ['tab' => 'statistik'])
+            ->with('success', 'Dusun berhasil dihapus!');
     }
 
     public function storePenerima(Request $request)
@@ -463,47 +467,45 @@ public function storeSerapanMbg(Request $request)
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        return redirect()->route('dashboard')
-            ->with('success', 'Penerima bantuan berhasil ditambahkan!')
-            ->with('tab', 'bantuan');
+        return redirect()->route('dashboard', ['tab' => 'bantuan'])
+            ->with('success', 'Penerima bantuan berhasil ditambahkan!');
     }
 
     public function destroyPenerima($id)
     {
         DB::table('penerima_bantuan')->where('id', $id)->delete();
-        return redirect()->route('dashboard')
-            ->with('success', 'Penerima bantuan berhasil dihapus!')
-            ->with('tab', 'bantuan');
+        return redirect()->route('dashboard', ['tab' => 'bantuan'])
+            ->with('success', 'Penerima bantuan berhasil dihapus!');
     }
 
     public function storePosyandu(Request $request)
     {
         $request->validate([
-            'nama_posyandu' => 'required|in:GAGAK 1,GAGAK 2,GAGAK 3,GAGAK 4,GAGAK 5',
-            'nama_kegiatan' => 'required|string|max:150',
-            'tanggal'       => 'required|date',
-            'lokasi'        => 'nullable|string|max:150',
+            'nama_posyandu'    => 'required|in:GAGAK 1,GAGAK 2,GAGAK 3,GAGAK 4,GAGAK 5',
+            'nama_kegiatan'    => 'required|string|max:150',
+            'tanggal'          => 'required|date',
+            'lokasi'           => 'nullable|string|max:150',
+            'target_kehadiran' => 'nullable|integer|min:0',
         ]);
         DB::table('posyandu')->insert([
-            'nama_posyandu' => $request->nama_posyandu,
-            'nama_kegiatan' => $request->nama_kegiatan,
-            'tanggal'       => $request->tanggal,
-            'lokasi'        => $request->lokasi,
-            'jumlah_hadir'  => 0,
-            'created_at'    => now(),
-            'updated_at'    => now(),
+            'nama_posyandu'    => $request->nama_posyandu,
+            'nama_kegiatan'    => $request->nama_kegiatan,
+            'tanggal'          => $request->tanggal,
+            'lokasi'           => $request->lokasi,
+            'target_kehadiran' => $request->target_kehadiran ?? 0,
+            'jumlah_hadir'     => 0,
+            'created_at'       => now(),
+            'updated_at'       => now(),
         ]);
-        return redirect()->route('dashboard')
-            ->with('success', 'Kegiatan Posyandu berhasil ditambahkan!')
-            ->with('tab', 'posyandu');
+        return redirect()->route('dashboard', ['tab' => 'posyandu'])
+            ->with('success', 'Kegiatan Posyandu berhasil ditambahkan!');
     }
 
     public function destroyPosyandu($id)
     {
         DB::table('posyandu')->where('id', $id)->delete();
-        return redirect()->route('dashboard')
-            ->with('success', 'Kegiatan Posyandu berhasil dihapus!')
-            ->with('tab', 'posyandu');
+        return redirect()->route('dashboard', ['tab' => 'posyandu'])
+            ->with('success', 'Kegiatan Posyandu berhasil dihapus!');
     }
 
     public function storePesertaPosyandu(Request $request)
@@ -530,8 +532,7 @@ public function storeSerapanMbg(Request $request)
             'peserta_id_for_anak' => $pesertaId,
             'ibu_no_kk' => $ibu->no_kk
         ]);
-        return redirect()->route('dashboard')
-            ->with('tab', 'posyandu')
+        return redirect()->route('dashboard', ['tab' => 'posyandu'])
             ->with('success', 'Ibu berhasil disimpan. Silakan tambahkan anaknya di bawah.');
     }
 
@@ -550,12 +551,14 @@ public function storeSerapanMbg(Request $request)
     public function storeAnakPosyandu(Request $request)
     {
         $request->validate([
-            'peserta_id'    => 'required|exists:peserta_posyandu,id',
-            'id_anak'       => 'required|exists:penduduk,id_penduduk',
-            'usia_bulan'    => 'required|integer|min:0|max:60',
-            'berat_badan'   => 'nullable|numeric|min:0',
-            'tinggi_badan'  => 'nullable|numeric|min:0',
-            'jenis_kelamin' => 'required|in:L,P',
+            'peserta_id'   => 'required|exists:peserta_posyandu,id',
+            'id_anak'      => 'required|exists:penduduk,id_penduduk',
+            'usia_bulan'   => 'required|integer|min:0|max:60',
+            'berat_badan'  => 'nullable|numeric|min:0',
+            'tinggi_badan' => 'nullable|numeric|min:0',
+            'imunisasi'    => 'nullable|string|max:100',
+            'vitamin_a'    => 'nullable|string|max:100',
+            'sdidtk'       => 'nullable|in:Normal,Meragukan,Penyimpangan',
         ]);
         $anak = DB::table('penduduk')->where('id_penduduk', $request->id_anak)->first();
         if (!$anak) {
@@ -580,11 +583,14 @@ public function storeSerapanMbg(Request $request)
             'peserta_id'    => $request->peserta_id,
             'id_anak'       => $request->id_anak,
             'nama_anak'     => $anak->nama_lengkap,
-            'jenis_kelamin' => $anak->jenis_kelamin ?? $request->jenis_kelamin,
+            'jenis_kelamin' => $anak->jenis_kelamin,
             'usia_bulan'    => $request->usia_bulan,
             'berat_badan'   => $request->berat_badan,
             'tinggi_badan'  => $request->tinggi_badan,
             'status_gizi'   => $statusGizi,
+            'imunisasi'     => $request->imunisasi,
+            'vitamin_a'     => $request->vitamin_a,
+            'sdidtk'        => $request->sdidtk,
             'created_at'    => now(),
             'updated_at'    => now(),
         ]);
@@ -620,9 +626,8 @@ public function storeSerapanMbg(Request $request)
             'created_at'      => now(),
             'updated_at'      => now(),
         ]);
-        return redirect()->route('dashboard')
-            ->with('success', 'Lokasi wilayah berhasil ditambahkan ke peta!')
-            ->with('tab', 'petaWilayah');
+        return redirect()->route('dashboard', ['tab' => 'petaWilayah'])
+            ->with('success', 'Lokasi wilayah berhasil ditambahkan ke peta!');
     }
 
     public function updatePetaWilayah(Request $request, $id)
@@ -654,17 +659,15 @@ public function storeSerapanMbg(Request $request)
             $updateData['poto'] = $request->file('poto')->store('wilayah', 'public');
         }
         DB::table('peta_wilayah')->where('id', $id)->update($updateData);
-        return redirect()->route('dashboard')
-            ->with('success', 'Lokasi wilayah berhasil diupdate!')
-            ->with('tab', 'petaWilayah');
+        return redirect()->route('dashboard', ['tab' => 'petaWilayah'])
+            ->with('success', 'Lokasi wilayah berhasil diupdate!');
     }
 
     public function destroyPetaWilayah($id)
     {
         DB::table('peta_wilayah')->where('id', $id)->delete();
-        return redirect()->route('dashboard')
-            ->with('success', 'Lokasi wilayah berhasil dihapus dari peta!')
-            ->with('tab', 'peta');
+        return redirect()->route('dashboard', ['tab' => 'petaWilayah'])
+            ->with('success', 'Lokasi wilayah berhasil dihapus dari peta!');
     }
 
     public function pendudukDetail($id_penduduk)
@@ -1026,8 +1029,7 @@ public function storeSerapanMbg(Request $request)
 
     public function profilDesa()
     {
-        $profil = DB::table('profil_desa')->first();
-        return view('partials.profil-desa-form', compact('profil'));
+        return redirect()->route('dashboard', ['tab' => 'profilDesa']);
     }
 
     public function updateProfilDesa(Request $request)

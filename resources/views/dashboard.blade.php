@@ -100,66 +100,10 @@
 
     /* ═══════════════════════════════
        PETA WILAYAH (LEAFLET)
+       — implementasi ada di partials/peta-wilayah.blade.php
     ═══════════════════════════════ */
-    let leafletPetaInitialized = false;
     function initLeafletPeta() {
-      if (leafletPetaInitialized) return;
-      const mapContainer = document.getElementById('mapPeta');
-      if (!mapContainer || mapContainer.clientHeight === 0) return;
-
-      const map = L.map('mapPeta').setView([-7.5, 110.75], 12);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors'
-      }).addTo(map);
-
-      const markers = L.markerClusterGroup();
-      const wilayahData = @json($petaWilayah);
-      const colorMap = { 'DUSUN':'blue','POSYANDU':'green','RW':'orange','RT':'violet','LAINNYA':'grey' };
-
-      if (wilayahData.length === 0) {
-        L.popup().setLatLng(map.getCenter()).setContent('<b>Belum ada data wilayah.</b>').openOn(map);
-      } else {
-        wilayahData.forEach(w => {
-          if (!w.latitude || !w.longitude) return;
-          const color = colorMap[w.jenis_wilayah] || 'red';
-          const icon = L.icon({
-            iconUrl: `https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-${color}.png`,
-            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
-            iconSize: [25,41], iconAnchor: [12,41], popupAnchor: [1,-34], shadowSize: [41,41]
-          });
-          let popup = `<div style="min-width:180px">
-            <b style="font-size:14px">${w.nama_wilayah}</b><br>
-            <span style="font-size:12px;color:#64748b">${w.jenis_wilayah||'-'}</span><br>
-            <span style="font-size:11px">Lat: ${Number(w.latitude).toFixed(6)}, Lng: ${Number(w.longitude).toFixed(6)}</span>`;
-          if (w.poto) {
-            popup += `<br><img src="/desa/public/storage/${w.poto}" style="width:100%;margin-top:6px;border-radius:6px">`;
-          }
-          if (w.deskripsi) popup += `<p style="font-size:12px;margin-top:4px;color:#475569">${w.deskripsi}</p>`;
-          popup += `<div style="margin-top:8px;display:flex;gap:6px">
-            <a href="https://www.openstreetmap.org/?mlat=${w.latitude}&mlon=${w.longitude}#map=18/${w.latitude}/${w.longitude}" target="_blank" style="background:#16a34a;color:#fff;padding:3px 10px;border-radius:20px;font-size:11px;text-decoration:none">OSM</a>
-            <a href="https://www.google.com/maps?q=&layer=c&cbll=${w.latitude},${w.longitude}" target="_blank" style="background:#dc2626;color:#fff;padding:3px 10px;border-radius:20px;font-size:11px;text-decoration:none">Street View</a>
-          </div></div>`;
-          L.marker([w.latitude, w.longitude], { icon }).bindPopup(popup).addTo(markers);
-        });
-        map.addLayer(markers);
-        if (markers.getLayers().length > 0) map.fitBounds(markers.getBounds().pad(0.1));
-      }
-
-      // Klik peta → isi koordinat form
-      map.on('click', e => {
-        const latInput = document.getElementById('input-latitude');
-        const lngInput = document.getElementById('input-longitude');
-        if (latInput && lngInput) {
-          latInput.value = e.latlng.lat.toFixed(8);
-          lngInput.value = e.latlng.lng.toFixed(8);
-          if (window.tempMarker) map.removeLayer(window.tempMarker);
-          window.tempMarker = L.marker([e.latlng.lat, e.latlng.lng]).addTo(map);
-        }
-      });
-
-      setTimeout(() => map.invalidateSize(), 100);
-      leafletPetaInitialized = true;
-      window.mapInstance = map;
+      if (typeof initPetaAdmin === 'function') initPetaAdmin();
     }
 
     /* ═══════════════════════════════

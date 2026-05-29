@@ -145,6 +145,14 @@
                       <i class="fas fa-signature"></i>
                     </button>
                   </form>
+                  <form action="{{ route('surat.destroy', $s->id) }}" method="POST" class="inline"
+                        onsubmit="return confirm('Hapus draft surat ini?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="sk-btn sk-btn-danger text-xs px-2 py-1" title="Hapus Draft">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </form>
                   @endif
                 </div>
               </td>
@@ -313,31 +321,61 @@
             @error('isi_ringkas')<p class="text-xs text-red-500 mt-1">{{ $message }}</p>@enderror
           </div>
 
-          {{-- TTD --}}
-          <div class="md:col-span-2">
-            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider border-t pt-3">
-              Pejabat Penandatangan — Permendagri Psl. 44
-            </p>
+          {{-- TTD — default dari profil_desa, override hanya jika beda --}}
+          @php $profil = $profilDesa ?? null; @endphp
+          <div class="md:col-span-2 border-t pt-4">
+            {{-- Tampilkan penandatangan default --}}
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  Pejabat Penandatangan
+                </p>
+                <p class="text-sm text-slate-600 mt-1">
+                  <i class="fas fa-user-tie text-slate-400 mr-1"></i>
+                  <span class="font-medium">{{ $profil?->kepala_desa ?: '(belum diisi di Profil Desa)' }}</span>
+                  @if($profil?->jabatan_kepala_desa)
+                    <span class="text-slate-400 mx-1">—</span>
+                    <span class="text-slate-500">{{ $profil->jabatan_kepala_desa }}</span>
+                  @endif
+                </p>
+              </div>
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input type="checkbox" id="chk-beda-ttd" onchange="toggleBedaTtd(this)"
+                       {{ old('nama_penandatangan') ? 'checked' : '' }}
+                       class="w-4 h-4 rounded accent-indigo-600">
+                <span class="text-xs text-slate-500 font-medium">Penandatangan lain</span>
+              </label>
+            </div>
           </div>
-          <div>
-            <label class="sk-label">Nama Lengkap</label>
-            <input type="text" name="nama_penandatangan" value="{{ old('nama_penandatangan') }}"
-                   placeholder="Nama pejabat" class="sk-input">
-          </div>
-          <div>
-            <label class="sk-label">Jabatan</label>
-            <input type="text" name="jabatan_penandatangan" value="{{ old('jabatan_penandatangan') }}"
-                   placeholder="Kepala Desa Bangunrejo" class="sk-input">
-          </div>
-          <div>
-            <label class="sk-label">Pangkat / Golongan</label>
-            <input type="text" name="pangkat_penandatangan" value="{{ old('pangkat_penandatangan') }}"
-                   placeholder="Penata Muda, III/a" class="sk-input">
-          </div>
-          <div>
-            <label class="sk-label">NIP</label>
-            <input type="text" name="nip_penandatangan" value="{{ old('nip_penandatangan') }}"
-                   placeholder="19xxxxxx xxxxxx x xxx" class="sk-input">
+
+          {{-- Override fields — hanya muncul jika beda --}}
+          <div id="wrap-ttd-override" class="{{ old('nama_penandatangan') ? '' : 'hidden' }} md:col-span-2">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-amber-50 border border-amber-200 rounded-xl">
+              <p class="md:col-span-2 text-xs text-amber-700 font-medium">
+                <i class="fas fa-info-circle mr-1"></i>
+                Isi jika penandatangan bukan Kepala Desa (Plt., Sekdes, dll.)
+              </p>
+              <div>
+                <label class="sk-label">Nama Lengkap</label>
+                <input type="text" name="nama_penandatangan" value="{{ old('nama_penandatangan') }}"
+                       placeholder="Nama pejabat penandatangan" class="sk-input">
+              </div>
+              <div>
+                <label class="sk-label">Jabatan</label>
+                <input type="text" name="jabatan_penandatangan" value="{{ old('jabatan_penandatangan') }}"
+                       placeholder="Plt. Kepala Desa / Sekretaris Desa" class="sk-input">
+              </div>
+              <div>
+                <label class="sk-label">Pangkat / Golongan</label>
+                <input type="text" name="pangkat_penandatangan" value="{{ old('pangkat_penandatangan') }}"
+                       placeholder="Penata Muda, III/a" class="sk-input">
+              </div>
+              <div>
+                <label class="sk-label">NIP</label>
+                <input type="text" name="nip_penandatangan" value="{{ old('nip_penandatangan') }}"
+                       placeholder="19xxxxxx xxxxxx x xxx" class="sk-input">
+              </div>
+            </div>
           </div>
 
           {{-- Tembusan --}}
@@ -638,6 +676,18 @@ function onJenisChange(sel) {
   const perihalLabel = { PRD:'Judul Peraturan', KKD:'Judul Keputusan', LPR:'Judul Laporan' };
   document.getElementById('label-perihal').innerHTML =
     (perihalLabel[kode] ?? 'Perihal / Hal') + ' <span class="text-red-500">*</span>';
+}
+
+function toggleBedaTtd(chk) {
+  const wrap = document.getElementById('wrap-ttd-override');
+  if (chk.checked) {
+    wrap.classList.remove('hidden');
+    wrap.querySelector('input').focus();
+  } else {
+    wrap.classList.add('hidden');
+    // Kosongkan semua field override agar tidak terkirim
+    wrap.querySelectorAll('input').forEach(i => i.value = '');
+  }
 }
 
 function insertTemplate() {

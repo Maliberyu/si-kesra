@@ -177,50 +177,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/', [Controller::class, 'updateProfilDesa'])->name('update');
     });
 });
-//// routes/web.php (di dalam admin group)
-// routes/web.php
-Route::prefix('admin')->name('admin.')->group(function() {
-    // User Management
-    Route::prefix('users')->name('users.')->group(function() {
-        Route::get('/', [UserController::class, 'index'])->name('index');
-        Route::get('/create', [UserController::class, 'create'])->name('create');
-        Route::post('/', [UserController::class, 'store'])->name('store');
-        Route::get('/{id}', [UserController::class, 'show'])->name('show');
-        Route::get('/{id}/edit', [UserController::class, 'edit'])->name('edit');
-        Route::put('/{id}', [UserController::class, 'update'])->name('update');
-        Route::delete('/{id}', [UserController::class, 'destroy'])->name('destroy');
-        
-        // Tambah route untuk permissions
-        Route::get('/{id}/permissions', [UserController::class, 'editPermissions'])->name('permissions');
-        
-        // Routes lainnya...
-    });
-    
-    // Role Permissions
-    Route::get('/roles/{role}/permissions', [RolePermissionController::class, 'edit'])->name('roles.permissions.edit');
-    Route::put('/roles/{role}/permissions', [RolePermissionController::class, 'update'])->name('roles.permissions.update');
-});
-// routes/web.php atau routes/admin.php
-Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () {
-    // ... routes lainnya
-    
-   // User Management Routes
-    Route::resource('users', UserController::class);
-    
-    // Custom routes untuk user management
-    Route::get('/users/{id}/permissions', [UserController::class, 'editPermissions'])
-        ->name('users.permissions');
-    
-    Route::put('/users/{id}/permissions', [UserController::class, 'updatePermissions'])
-        ->name('users.permissions.update');
-    
-    Route::put('/users/{id}/toggle-status', [UserController::class, 'toggleStatus'])
-        ->name('users.toggle-status');
-    
-    Route::get('/users/search', [UserController::class, 'search'])
-        ->name('users.search');
-        
-});
 
 
 // ======================

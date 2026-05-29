@@ -350,71 +350,24 @@
 
 </div>
 
-@push('scripts')
+{{-- ── INLINE SCRIPT: Tab switching & edit modal (tidak butuh Leaflet) ── --}}
 <script>
-// ── Peta Leaflet (admin) — overrides initLeafletPeta dari dashboard.blade.php ──
-let adminMap = null;
-let leafletPetaInitialized = false;
-const petaAdminData = @json($petaWilayah ?? collect());
-
-// Alias agar showMenu() di dashboard.blade.php tetap bekerja
-function initLeafletPeta() { initPetaAdmin(); }
-
-function initPetaAdmin() {
-    if (adminMap || leafletPetaInitialized) return;
-    leafletPetaInitialized = true;
-    const coords = petaAdminData.filter(w => w.latitude && w.longitude);
-    const center = coords.length > 0 ? [coords[0].latitude, coords[0].longitude] : [-7.0, 110.4];
-    adminMap = L.map('mapPeta', { scrollWheelZoom: true }).setView(center, 13);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-        { attribution: '© OpenStreetMap', maxZoom: 19 }).addTo(adminMap);
-    const colors = { DUSUN:'#22c55e', POSYANDU:'#14b8a6', RW:'#3b82f6', RT:'#f97316', LAINNYA:'#94a3b8' };
-    coords.forEach(w => {
-        const color = colors[w.jenis_wilayah] || colors.LAINNYA;
-        const marker = L.circleMarker([w.latitude, w.longitude], {
-            radius: 9, color: '#fff', weight: 2, fillColor: color, fillOpacity: 0.9
-        }).addTo(adminMap);
-        marker.bindPopup(`
-            <div style="min-width:140px">
-            <strong style="font-size:.9em">${w.nama_wilayah}</strong><br>
-            <span style="color:${color};font-size:.75em;font-weight:600">${w.jenis_wilayah}</span>
-            ${w.jumlah_penduduk ? `<br><small>Penduduk: ${w.jumlah_penduduk.toLocaleString('id-ID')}</small>` : ''}
-            ${w.deskripsi ? `<br><small style="color:#64748b">${w.deskripsi}</small>` : ''}
-            </div>
-        `);
-        marker.on('click', () => {
-            document.getElementById('input-latitude').value = w.latitude;
-            document.getElementById('input-longitude').value = w.longitude;
-        });
-    });
-    adminMap.on('click', e => {
-        document.getElementById('input-latitude').value  = e.latlng.lat.toFixed(8);
-        document.getElementById('input-longitude').value = e.latlng.lng.toFixed(8);
-        document.getElementById('location-status').textContent = `Koordinat ditentukan dari klik peta`;
-    });
-    adminMap.invalidateSize();
-}
-
-function flyToMarker(lat, lng) {
-    if (!adminMap) initPetaAdmin();
-    adminMap.flyTo([lat, lng], 17, { animate: true, duration: 1.2 });
-}
-
-// ── Tab switcher ─────────────────────────────────────────────────────────────
 function switchPetaTab(tabId, btnId) {
-    ['tabPetaMap','tabPetaDaftar','tabPetaTambah'].forEach(id => {
-        const el = document.getElementById(id);
+    ['tabPetaMap','tabPetaDaftar','tabPetaTambah'].forEach(function(id) {
+        var el = document.getElementById(id);
         if (el) el.classList.add('hidden');
     });
-    document.querySelectorAll('.peta-tab-btn').forEach(btn => {
+    document.querySelectorAll('.peta-tab-btn').forEach(function(btn) {
         btn.classList.remove('bg-white','shadow-sm','text-gray-800');
         btn.classList.add('text-gray-500');
     });
-    const tab = document.getElementById(tabId);
-    const btn = document.getElementById(btnId);
+    var tab = document.getElementById(tabId);
+    var btn = document.getElementById(btnId);
     if (tab) {
         tab.classList.remove('hidden');
-        if (tabId === 'tabPetaMap') setTimeout(initPetaAdmin, 100);
+        if (tabId === 'tabPetaMap' && typeof initPetaAdmin === 'function') {
+            setTimeout(initPetaAdmin, 100);
+        }
     }
     if (btn) {
         btn.classList.add('bg-white','shadow-sm','text-gray-800');
@@ -422,38 +375,34 @@ function switchPetaTab(tabId, btnId) {
     }
 }
 
-// ── Filter tabel wilayah ────────────────────────────────────────────────────
 function filterWilayahTable() {
-    const q     = (document.getElementById('searchWilayah')?.value || '').toLowerCase();
-    const jenis = (document.getElementById('filterJenisWilayah')?.value || '');
-    document.querySelectorAll('.wilayah-row').forEach(row => {
-        const matchQ = !q || row.dataset.nama.includes(q);
-        const matchJ = !jenis || row.dataset.jenis === jenis;
+    var q     = (document.getElementById('searchWilayah') ? document.getElementById('searchWilayah').value : '').toLowerCase();
+    var jenis = document.getElementById('filterJenisWilayah') ? document.getElementById('filterJenisWilayah').value : '';
+    document.querySelectorAll('.wilayah-row').forEach(function(row) {
+        var matchQ = !q || row.dataset.nama.includes(q);
+        var matchJ = !jenis || row.dataset.jenis === jenis;
         row.style.display = (matchQ && matchJ) ? '' : 'none';
     });
 }
 
-// ── Edit Wilayah modal ───────────────────────────────────────────────────────
-const wilayahData = {};
+var _wilayahEditData = {};
 @if(isset($petaWilayah))
 @foreach($petaWilayah as $wil)
-wilayahData[{{ $wil->id }}] = @json($wil);
+_wilayahEditData[{{ $wil->id }}] = @json($wil);
 @endforeach
 @endif
 
 function editWilayah(id) {
-    const w = wilayahData[id];
-    if (!w) return alert('Data tidak ditemukan');
-    document.getElementById('editNamaWilayah').value  = w.nama_wilayah || '';
-    document.getElementById('editJenisWilayah').value = w.jenis_wilayah || 'LAINNYA';
-    document.getElementById('editJumlahPenduduk').value = w.jumlah_penduduk || '';
-    document.getElementById('editLat').value          = w.latitude || '';
-    document.getElementById('editLng').value          = w.longitude || '';
-    document.getElementById('editDeskripsi').value    = w.deskripsi || '';
-    const form = document.getElementById('formEditWilayah');
-    if (form) {
-        form.action = `/peta-wilayah/${id}`;
-    }
+    var w = _wilayahEditData[id];
+    if (!w) { alert('Data tidak ditemukan'); return; }
+    document.getElementById('editNamaWilayah').value     = w.nama_wilayah || '';
+    document.getElementById('editJenisWilayah').value    = w.jenis_wilayah || 'LAINNYA';
+    document.getElementById('editJumlahPenduduk').value  = w.jumlah_penduduk || '';
+    document.getElementById('editLat').value             = w.latitude || '';
+    document.getElementById('editLng').value             = w.longitude || '';
+    document.getElementById('editDeskripsi').value       = w.deskripsi || '';
+    var form = document.getElementById('formEditWilayah');
+    if (form) form.action = '{{ url("peta-wilayah") }}/' + id;
     document.getElementById('modalEditWilayah').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
 }
@@ -461,15 +410,78 @@ function closeEditWilayah() {
     document.getElementById('modalEditWilayah').classList.add('hidden');
     document.body.style.overflow = '';
 }
-document.getElementById('modalEditWilayah')?.addEventListener('click', e => {
-    if (e.target.id === 'modalEditWilayah') closeEditWilayah();
-});
+var _modalEl = document.getElementById('modalEditWilayah');
+if (_modalEl) {
+    _modalEl.addEventListener('click', function(e) {
+        if (e.target.id === 'modalEditWilayah') closeEditWilayah();
+    });
+}
+</script>
 
-// init peta saat tab aktif pertama
-document.addEventListener('DOMContentLoaded', () => {
-    // cek apakah tab petaWilayah aktif
-    const hash = new URLSearchParams(window.location.search).get('tab');
-    if (hash === 'petaWilayah') setTimeout(initPetaAdmin, 300);
+@push('scripts')
+<script>
+// ── Peta Leaflet — butuh Leaflet CDN dimuat terlebih dahulu ──
+var adminMap = null;
+var _petaMapReady = false;
+var petaAdminData = @json($petaWilayah ?? collect());
+
+function initLeafletPeta() { initPetaAdmin(); }
+
+function initPetaAdmin() {
+    if (adminMap || _petaMapReady) return;
+    if (typeof L === 'undefined') { setTimeout(initPetaAdmin, 200); return; }
+    _petaMapReady = true;
+    var coords = petaAdminData.filter(function(w) { return w.latitude && w.longitude; });
+    var center = coords.length > 0 ? [coords[0].latitude, coords[0].longitude] : [-7.0, 110.4];
+    adminMap = L.map('mapPeta', { scrollWheelZoom: true }).setView(center, 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        { attribution: '© OpenStreetMap', maxZoom: 19 }).addTo(adminMap);
+    var colors = { DUSUN:'#22c55e', POSYANDU:'#14b8a6', RW:'#3b82f6', RT:'#f97316', LAINNYA:'#94a3b8' };
+    coords.forEach(function(w) {
+        var color = colors[w.jenis_wilayah] || colors.LAINNYA;
+        var marker = L.circleMarker([w.latitude, w.longitude], {
+            radius: 9, color: '#fff', weight: 2, fillColor: color, fillOpacity: 0.9
+        }).addTo(adminMap);
+        marker.bindPopup(
+            '<div style="min-width:140px">' +
+            '<strong style="font-size:.9em">' + (w.nama_wilayah||'') + '</strong><br>' +
+            '<span style="color:' + color + ';font-size:.75em;font-weight:600">' + (w.jenis_wilayah||'') + '</span>' +
+            (w.jumlah_penduduk ? '<br><small>Penduduk: ' + Number(w.jumlah_penduduk).toLocaleString('id-ID') + '</small>' : '') +
+            (w.deskripsi ? '<br><small style="color:#64748b">' + w.deskripsi + '</small>' : '') +
+            '</div>'
+        );
+        marker.on('click', function() {
+            var latEl = document.getElementById('input-latitude');
+            var lngEl = document.getElementById('input-longitude');
+            if (latEl) latEl.value = w.latitude;
+            if (lngEl) lngEl.value = w.longitude;
+        });
+    });
+    adminMap.on('click', function(e) {
+        var latEl = document.getElementById('input-latitude');
+        var lngEl = document.getElementById('input-longitude');
+        var stEl  = document.getElementById('location-status');
+        if (latEl) latEl.value  = e.latlng.lat.toFixed(8);
+        if (lngEl) lngEl.value = e.latlng.lng.toFixed(8);
+        if (stEl)  stEl.textContent = 'Koordinat ditentukan dari klik peta';
+    });
+    adminMap.invalidateSize();
+}
+
+function flyToMarker(lat, lng) {
+    if (!adminMap) { initPetaAdmin(); return; }
+    adminMap.flyTo([lat, lng], 17, { animate: true, duration: 1.2 });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    var hash = new URLSearchParams(window.location.search).get('tab');
+    if (hash === 'petaWilayah') {
+        @if($errors->any())
+        switchPetaTab('tabPetaTambah', 'btnPetaTambah');
+        @else
+        setTimeout(initPetaAdmin, 300);
+        @endif
+    }
 });
 </script>
 @endpush

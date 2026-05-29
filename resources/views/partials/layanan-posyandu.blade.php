@@ -175,16 +175,19 @@
                   <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                     <div class="sm:col-span-2 md:col-span-3">
                       <label class="sk-label text-xs">Pilih Balita (dari KK yang sama)</label>
-                      <select name="id_anak" required class="sk-input text-sm">
+                      <select name="id_anak" required class="sk-input text-sm pilih-balita-select">
                         <option value="">— Pilih Balita —</option>
                         @foreach($daftarAnak as $anak)
-                          <option value="{{ $anak->id_penduduk }}">{{ $anak->nama_lengkap }} ({{ $anak->nik }})</option>
+                          <option value="{{ $anak->id_penduduk }}"
+                                  data-tgl="{{ $anak->tanggal_lahir }}">
+                            {{ $anak->nama_lengkap }} ({{ $anak->nik }})
+                          </option>
                         @endforeach
                       </select>
                     </div>
                     <div>
                       <label class="sk-label text-xs">Usia (bulan) <span class="text-red-500">*</span></label>
-                      <input type="number" name="usia_bulan" min="0" max="60" required class="sk-input text-sm" placeholder="0–60">
+                      <input type="number" name="usia_bulan" min="0" max="999" required class="sk-input text-sm usia-bulan-input" placeholder="otomatis / isi manual">
                     </div>
                     <div>
                       <label class="sk-label text-xs">Berat Badan (kg)</label>
@@ -392,11 +395,6 @@
             <label class="sk-label">Lokasi</label>
             <input type="text" name="lokasi" placeholder="Balai Desa, Rumah Kader, dll" class="sk-input">
           </div>
-          <div class="sm:col-span-2">
-            <label class="sk-label">Catatan Kegiatan</label>
-            <textarea name="catatan" rows="2" class="sk-input resize-none"
-                      placeholder="Agenda atau catatan tambahan..."></textarea>
-          </div>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="showPosyanduTab('list')" class="sk-btn sk-btn-secondary">Batal</button>
@@ -415,15 +413,39 @@
 .posyandu-tab-btn.tab-active { background: #fff; color: #0f172a; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
 </style>
 
-@push('scripts')
 <script>
 function showPosyanduTab(tab) {
-  document.querySelectorAll('.posyandu-tab-content').forEach(el => el.classList.add('hidden'));
-  document.querySelectorAll('.posyandu-tab-btn').forEach(btn => btn.classList.remove('tab-active'));
-  const cap = tab.charAt(0).toUpperCase() + tab.slice(1);
-  document.getElementById('posyanduTab' + cap)?.classList.remove('hidden');
-  document.getElementById('posyanduBtn' + cap)?.classList.add('tab-active');
+  document.querySelectorAll('.posyandu-tab-content').forEach(function(el) { el.classList.add('hidden'); });
+  document.querySelectorAll('.posyandu-tab-btn').forEach(function(btn) { btn.classList.remove('tab-active'); });
+  var cap = tab.charAt(0).toUpperCase() + tab.slice(1);
+  var tabEl = document.getElementById('posyanduTab' + cap);
+  var btnEl = document.getElementById('posyanduBtn' + cap);
+  if (tabEl) tabEl.classList.remove('hidden');
+  if (btnEl) btnEl.classList.add('tab-active');
 }
-document.addEventListener('DOMContentLoaded', () => showPosyanduTab('list'));
+
+function hitungUsiaBulan(tglLahir) {
+  var lahir = new Date(tglLahir);
+  var now = new Date();
+  var bulan = (now.getFullYear() - lahir.getFullYear()) * 12 + (now.getMonth() - lahir.getMonth());
+  if (now.getDate() < lahir.getDate()) bulan--;
+  return Math.max(0, bulan);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  showPosyanduTab('list');
+
+  document.querySelectorAll('.pilih-balita-select').forEach(function(sel) {
+    sel.addEventListener('change', function() {
+      var opt = this.options[this.selectedIndex];
+      var tgl = opt.getAttribute('data-tgl');
+      var usiaInput = this.closest('form').querySelector('.usia-bulan-input');
+      if (tgl && usiaInput) {
+        usiaInput.value = hitungUsiaBulan(tgl);
+      } else if (usiaInput) {
+        usiaInput.value = '';
+      }
+    });
+  });
+});
 </script>
-@endpush
