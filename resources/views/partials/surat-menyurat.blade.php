@@ -181,24 +181,37 @@
       </div>
       @endif
 
-      <form action="{{ route('surat.store') }}" method="POST" class="p-6">
+      <form action="{{ route('surat.store') }}" method="POST" class="p-6" id="formBuatSurat">
         @csrf
+
+        {{-- ── PANDUAN JENIS SURAT (muncul setelah pilih) ── --}}
+        <div id="surat-guide" class="hidden mb-5 p-4 bg-blue-50 border border-blue-200 rounded-xl">
+          <div class="flex items-start gap-3">
+            <i class="fas fa-lightbulb text-blue-500 mt-0.5 flex-shrink-0"></i>
+            <div>
+              <div id="guide-title" class="font-semibold text-blue-800 text-sm mb-1"></div>
+              <div id="guide-desc" class="text-xs text-blue-700 leading-relaxed"></div>
+            </div>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-          {{-- Jenis Naskah — dinamis dari DB, dikelompokkan per kategori --}}
+          {{-- Jenis Naskah --}}
           <div>
             <label class="sk-label">Jenis Naskah Dinas <span class="text-red-500">*</span></label>
-            <select name="jenis_naskah_id" required
+            <select name="jenis_naskah_id" id="sel-jenis" required
+                    onchange="onJenisChange(this)"
                     class="sk-input @error('jenis_naskah_id') border-red-400 @enderror">
               <option value="">— Pilih Jenis —</option>
               @php
                 $labelKategori = [
-                  'arahan'                => 'Naskah Dinas Arahan',
-                  'penugasan'             => 'Naskah Dinas Penugasan',
-                  'korespondensi_internal'=> 'Korespondensi Internal',
-                  'korespondensi_eksternal'=>'Korespondensi Eksternal',
-                  'korespondensi'         => 'Korespondensi',
-                  'khusus'                => 'Naskah Dinas Khusus',
+                  'arahan'                 => 'Naskah Dinas Arahan',
+                  'penugasan'              => 'Naskah Dinas Penugasan',
+                  'korespondensi_internal' => 'Korespondensi Internal',
+                  'korespondensi_eksternal'=> 'Korespondensi Eksternal',
+                  'korespondensi'          => 'Korespondensi',
+                  'khusus'                 => 'Naskah Dinas Khusus',
                 ];
                 $grouped = ($jenisNaskahList ?? collect())->groupBy('kategori');
               @endphp
@@ -207,7 +220,9 @@
                 <optgroup label="{{ $label }}">
                   @foreach($grouped[$kat] as $j)
                     <option value="{{ $j->id }}"
-                      {{ old('jenis_naskah_id') == $j->id ? 'selected' : '' }}>
+                            data-kode="{{ $j->kode }}"
+                            data-kategori="{{ $j->kategori }}"
+                            {{ old('jenis_naskah_id') == $j->id ? 'selected' : '' }}>
                       [{{ $j->kode }}] {{ $j->nama }}
                     </option>
                   @endforeach
@@ -215,12 +230,9 @@
                 @endif
               @endforeach
             </select>
-            @error('jenis_naskah_id')
-              <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-            @enderror
+            @error('jenis_naskah_id')<p class="text-xs text-red-500 mt-1">{{ $message }}</p>@enderror
           </div>
 
-          {{-- Tanggal --}}
           {{-- Tanggal --}}
           <div>
             <label class="sk-label">Tanggal Surat <span class="text-red-500">*</span></label>
@@ -232,44 +244,42 @@
 
           {{-- Perihal --}}
           <div class="md:col-span-2">
-            <label class="sk-label">Perihal / Hal <span class="text-red-500">*</span></label>
-            <input type="text" name="perihal" required
+            <label class="sk-label" id="label-perihal">Perihal / Hal <span class="text-red-500">*</span></label>
+            <input type="text" name="perihal" id="inp-perihal" required
                    value="{{ old('perihal') }}"
                    placeholder="Singkat, padat, dan jelas"
                    class="sk-input @error('perihal') border-red-400 @enderror">
             @error('perihal')<p class="text-xs text-red-500 mt-1">{{ $message }}</p>@enderror
           </div>
 
-          {{-- Kepada --}}
-          <div>
-            <label class="sk-label">Kepada (Yth.)</label>
-            <input type="text" name="kepada_eksternal"
+          {{-- Kepada — label & placeholder berubah per jenis --}}
+          <div id="wrap-kepada">
+            <label class="sk-label" id="label-kepada">Kepada (Yth.)</label>
+            <input type="text" name="kepada_eksternal" id="inp-kepada"
                    value="{{ old('kepada_eksternal') }}"
                    placeholder="Nama jabatan/instansi penerima" class="sk-input">
-            <p class="text-xs text-slate-400 mt-1">Contoh: Kepala Dinas Pemberdayaan Masyarakat</p>
+            <p class="text-xs text-slate-400 mt-1" id="hint-kepada">Nama jabatan atau instansi tujuan surat</p>
           </div>
 
-          {{-- Alamat Tujuan --}}
-          <div>
+          {{-- Alamat Tujuan — disembunyikan untuk surat internal --}}
+          <div id="wrap-alamat">
             <label class="sk-label">Alamat / Kota Tujuan</label>
             <input type="text" name="alamat_tujuan"
                    value="{{ old('alamat_tujuan') }}"
-                   placeholder="Contoh: Malang / Tempat" class="sk-input">
+                   placeholder="Malang / Tempat" class="sk-input">
             <p class="text-xs text-slate-400 mt-1">Baris "di ..." setelah Yth.</p>
           </div>
 
-          {{-- Klasifikasi Keamanan --}}
+          {{-- Klasifikasi & Sifat --}}
           <div>
             <label class="sk-label">Klasifikasi Keamanan</label>
             <select name="klasifikasi_keamanan" class="sk-input">
-              <option value="biasa"   {{ old('klasifikasi_keamanan','biasa')=='biasa'   ? 'selected':'' }}>Biasa (B) — umum/terbuka</option>
-              <option value="terbatas" {{ old('klasifikasi_keamanan')=='terbatas' ? 'selected':'' }}>Terbatas (T) — pejabat tertentu</option>
-              <option value="rahasia"  {{ old('klasifikasi_keamanan')=='rahasia'  ? 'selected':'' }}>Rahasia (R) — berwenang saja</option>
+              <option value="biasa"          {{ old('klasifikasi_keamanan','biasa')=='biasa'          ? 'selected':'' }}>Biasa (B)</option>
+              <option value="terbatas"       {{ old('klasifikasi_keamanan')=='terbatas'       ? 'selected':'' }}>Terbatas (T)</option>
+              <option value="rahasia"        {{ old('klasifikasi_keamanan')=='rahasia'        ? 'selected':'' }}>Rahasia (R)</option>
               <option value="sangat_rahasia" {{ old('klasifikasi_keamanan')=='sangat_rahasia' ? 'selected':'' }}>Sangat Rahasia (SR)</option>
             </select>
           </div>
-
-          {{-- Sifat Kecepatan --}}
           <div>
             <label class="sk-label">Sifat Kecepatan</label>
             <select name="sifat_kecepatan" class="sk-input">
@@ -280,70 +290,68 @@
             </select>
           </div>
 
-          {{-- Lampiran --}}
-          <div>
+          <div id="wrap-lampiran">
             <label class="sk-label">Lampiran</label>
-            <input type="text" name="lampiran"
-                   value="{{ old('lampiran') }}"
-                   placeholder="Contoh: 1 (satu) berkas" class="sk-input">
+            <input type="text" name="lampiran" value="{{ old('lampiran') }}"
+                   placeholder="1 (satu) berkas" class="sk-input">
           </div>
 
-          {{-- Isi Surat --}}
+          {{-- ISI SURAT — berubah sesuai jenis --}}
           <div class="md:col-span-2">
-            <label class="sk-label">Isi Surat <span class="text-red-500">*</span></label>
-            <textarea name="isi_ringkas" rows="8" required
-                      placeholder="Tuliskan isi surat dengan jelas dan sistematis."
-                      class="sk-input resize-y @error('isi_ringkas') border-red-400 @enderror">{{ old('isi_ringkas') }}</textarea>
+            <div class="flex items-center justify-between mb-1">
+              <label class="sk-label mb-0" id="label-isi">Isi Surat <span class="text-red-500">*</span></label>
+              <button type="button" id="btn-template"
+                      onclick="insertTemplate()"
+                      class="hidden text-xs text-blue-600 hover:text-blue-800 font-medium">
+                <i class="fas fa-magic mr-1"></i> Isi Template
+              </button>
+            </div>
+            <textarea name="isi_ringkas" id="inp-isi" rows="8" required
+                      placeholder="Tuliskan isi surat..."
+                      class="sk-input resize-y font-mono text-sm @error('isi_ringkas') border-red-400 @enderror">{{ old('isi_ringkas') }}</textarea>
+            <p class="text-xs text-slate-400 mt-1" id="hint-isi"></p>
             @error('isi_ringkas')<p class="text-xs text-red-500 mt-1">{{ $message }}</p>@enderror
           </div>
 
-          {{-- Separator TTD --}}
+          {{-- TTD --}}
           <div class="md:col-span-2">
             <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider border-t pt-3">
               Pejabat Penandatangan — Permendagri Psl. 44
             </p>
           </div>
-
           <div>
-            <label class="sk-label">Nama Lengkap Penandatangan</label>
-            <input type="text" name="nama_penandatangan"
-                   value="{{ old('nama_penandatangan') }}"
+            <label class="sk-label">Nama Lengkap</label>
+            <input type="text" name="nama_penandatangan" value="{{ old('nama_penandatangan') }}"
                    placeholder="Nama pejabat" class="sk-input">
           </div>
-
           <div>
-            <label class="sk-label">Jabatan Penandatangan</label>
-            <input type="text" name="jabatan_penandatangan"
-                   value="{{ old('jabatan_penandatangan') }}"
+            <label class="sk-label">Jabatan</label>
+            <input type="text" name="jabatan_penandatangan" value="{{ old('jabatan_penandatangan') }}"
                    placeholder="Kepala Desa Bangunrejo" class="sk-input">
           </div>
-
           <div>
             <label class="sk-label">Pangkat / Golongan</label>
-            <input type="text" name="pangkat_penandatangan"
-                   value="{{ old('pangkat_penandatangan') }}"
-                   placeholder="Contoh: Penata Muda, III/a" class="sk-input">
+            <input type="text" name="pangkat_penandatangan" value="{{ old('pangkat_penandatangan') }}"
+                   placeholder="Penata Muda, III/a" class="sk-input">
           </div>
-
           <div>
-            <label class="sk-label">NIP (jika ada)</label>
-            <input type="text" name="nip_penandatangan"
-                   value="{{ old('nip_penandatangan') }}"
+            <label class="sk-label">NIP</label>
+            <input type="text" name="nip_penandatangan" value="{{ old('nip_penandatangan') }}"
                    placeholder="19xxxxxx xxxxxx x xxx" class="sk-input">
           </div>
 
           {{-- Tembusan --}}
-          <div class="md:col-span-2">
+          <div class="md:col-span-2" id="wrap-tembusan">
             <label class="sk-label">Tembusan <span class="text-xs text-slate-400">— satu baris per penerima</span></label>
             <textarea name="tembusan" rows="3"
                       placeholder="Camat Lawang&#10;Arsip"
                       class="sk-input resize-none">{{ old('tembusan') }}</textarea>
           </div>
+
         </div>
 
         <div class="flex justify-end gap-2 mt-6 pt-4 border-t border-slate-100">
-          <button type="button" onclick="showSuratTab('daftar')"
-                  class="sk-btn sk-btn-secondary">Batal</button>
+          <button type="button" onclick="showSuratTab('daftar')" class="sk-btn sk-btn-secondary">Batal</button>
           <button type="submit" class="sk-btn sk-btn-primary">
             <i class="fas fa-save mr-1"></i> Simpan sebagai Draft
           </button>
@@ -405,6 +413,243 @@ function filterSurat() {
   });
 }
 
+// ── Konfigurasi form per kode jenis naskah ───────────────────────────────
+const SURAT_CONFIG = {
+  // FORMAT A default (Surat Dinas) — tidak ada override khusus
+  default: {
+    guide: null,
+    labelKepada: 'Kepada (Yth.)',
+    hintKepada: 'Nama jabatan atau instansi tujuan surat',
+    showAlamat: true,
+    labelIsi: 'Isi Surat',
+    hintIsi: 'Tuliskan isi surat dengan jelas dan sistematis.',
+    template: null,
+    rows: 8,
+  },
+
+  // Peraturan Desa / Keputusan Kepala Desa
+  PRD: {
+    guide: { title: 'Peraturan Desa', desc: 'Format: Menimbang → Mengingat → Memutuskan → Pasal-pasal. Gunakan tombol "Isi Template" untuk panduan format.' },
+    labelKepada: null, showAlamat: false,
+    labelIsi: 'Isi Peraturan Desa',
+    hintIsi: 'Gunakan format konsiderans. Klik "Isi Template" untuk template.',
+    template: 'MENIMBANG: a. bahwa ...\n           b. bahwa ...\nMENGINGAT: 1. Undang-Undang Nomor ...\n           2. Peraturan Pemerintah Nomor ...\nMEMUTUSKAN:\nMENETAPKAN: PERATURAN DESA ... TENTANG ...\nPasal 1:\n...\nPasal 2:\n...\nPasal 3:\nPeraturan Desa ini mulai berlaku pada tanggal ditetapkan.',
+    rows: 14,
+  },
+  KKD: {
+    guide: { title: 'Keputusan Kepala Desa', desc: 'Format: Menimbang → Mengingat → Memutuskan → Menetapkan → Pasal-pasal.' },
+    labelKepada: null, showAlamat: false,
+    labelIsi: 'Isi Keputusan',
+    hintIsi: 'Klik "Isi Template" untuk panduan format konsiderans.',
+    template: 'MENIMBANG: a. bahwa ...\n           b. bahwa ...\nMENGINGAT: 1. Undang-Undang Nomor ...\n           2. Peraturan ...\nMEMUTUSKAN:\nMENETAPKAN: KEPUTUSAN KEPALA DESA ... TENTANG ...\nPasal 1:\n...\nPasal 2:\n...\nPasal 3:\nKeputusan ini mulai berlaku sejak tanggal ditetapkan.',
+    rows: 14,
+  },
+
+  // Surat Tugas / Perintah
+  STG: {
+    guide: { title: 'Surat Tugas', desc: '"Kepada" = nama orang yang ditugaskan. "Perihal" = topik penugasan. Isi = uraian tugas yang harus dilaksanakan.' },
+    labelKepada: 'Nama yang Ditugaskan',
+    hintKepada: 'Nama lengkap pegawai/pihak yang ditugaskan',
+    showAlamat: true,
+    labelIsi: 'Uraian Tugas',
+    hintIsi: 'Jelaskan tugas yang harus dilaksanakan secara rinci.',
+    template: 'Melaksanakan ...\ndi ...\npada tanggal ...',
+    rows: 6,
+  },
+  SPT: {
+    guide: { title: 'Surat Perintah', desc: '"Kepada" = nama penerima perintah. Isi = perintah yang harus dilaksanakan.' },
+    labelKepada: 'Kepada (Penerima Perintah)',
+    hintKepada: 'Nama pejabat/pegawai yang diperintahkan',
+    showAlamat: false,
+    labelIsi: 'Isi Perintah',
+    hintIsi: 'Tuliskan perintah secara jelas.',
+    template: null, rows: 6,
+  },
+
+  // Surat Perjalanan Dinas
+  SPD: {
+    guide: { title: 'Surat Perjalanan Dinas', desc: '"Kepada" = nama pegawai yang melaksanakan perjalanan. "Alamat Tujuan" = kota/instansi tujuan. Isi = keperluan/maksud perjalanan.' },
+    labelKepada: 'Nama Pegawai (Pelaksana Perjalanan)',
+    hintKepada: 'Nama lengkap dan NIP pegawai',
+    showAlamat: true,
+    labelIsi: 'Maksud Perjalanan Dinas',
+    hintIsi: 'Jelaskan keperluan dan maksud perjalanan dinas.',
+    template: null, rows: 4,
+  },
+
+  // Nota Dinas / Memo
+  NTD: {
+    guide: { title: 'Nota Dinas', desc: 'Korespondensi INTERNAL antar pejabat di lingkungan desa. "Kepada" = jabatan penerima internal. Tidak perlu alamat tujuan.' },
+    labelKepada: 'Kepada (Yth. — Internal)',
+    hintKepada: 'Contoh: Kaur Keuangan Desa Bangunrejo',
+    showAlamat: false,
+    labelIsi: 'Isi Nota Dinas',
+    hintIsi: 'Tuliskan informasi, arahan, atau permintaan secara ringkas.',
+    template: null, rows: 6,
+  },
+  MMO: {
+    guide: { title: 'Memo', desc: 'Pesan kedinasan singkat dari atasan ke bawahan. Tidak memerlukan alamat tujuan.' },
+    labelKepada: 'Kepada (Yth. — Internal)',
+    hintKepada: 'Jabatan penerima memo',
+    showAlamat: false,
+    labelIsi: 'Isi Memo',
+    hintIsi: 'Tulis pesan singkat, arahan, atau peringatan.',
+    template: null, rows: 4,
+  },
+  DSP: {
+    guide: { title: 'Disposisi', desc: 'Petunjuk singkat dari pimpinan atas surat masuk. "Kepada" = jabatan yang dituju. Isi = instruksi tindak lanjut.' },
+    labelKepada: 'Diteruskan Kepada',
+    hintKepada: 'Jabatan yang harus menindaklanjuti',
+    showAlamat: false,
+    labelIsi: 'Instruksi / Petunjuk',
+    hintIsi: 'Contoh: Harap ditindaklanjuti / Untuk diketahui / Koordinasikan',
+    template: null, rows: 3,
+  },
+
+  // Surat Keterangan
+  SKT: {
+    guide: { title: 'Surat Keterangan', desc: '"Kepada" = nama orang yang diterangkan. Isi = hal yang diterangkan (domisili, usaha, tidak mampu, dll).' },
+    labelKepada: 'Nama yang Diterangkan',
+    hintKepada: 'Nama warga/pihak yang diberi keterangan',
+    showAlamat: false,
+    labelIsi: 'Hal yang Diterangkan',
+    hintIsi: 'Contoh: nama, NIK, pekerjaan, status, keterangan khusus.',
+    template: 'Nama           : ...\nNIK            : ...\nTempat/Tgl Lahir: ...\nAlamat         : ...\n\nYang bersangkutan adalah ...',
+    rows: 8,
+  },
+
+  // Berita Acara
+  BAC: {
+    guide: { title: 'Berita Acara', desc: '"Kepada" = pihak kedua yang terlibat. Isi = kegiatan/kejadian yang dilaksanakan.' },
+    labelKepada: 'Pihak Kedua',
+    hintKepada: 'Nama/jabatan pihak kedua dalam berita acara',
+    showAlamat: false,
+    labelIsi: 'Kegiatan yang Dilaksanakan',
+    hintIsi: 'Deskripsikan kegiatan secara kronologis.',
+    template: '1. ...\n2. ...\n3. ...',
+    rows: 8,
+  },
+
+  // Surat Pernyataan Melaksanakan Tugas
+  SPM: {
+    guide: { title: 'Surat Pernyataan Melaksanakan Tugas', desc: '"Kepada" = nama pegawai yang dinyatakan. Isi = dasar dan tanggal mulai melaksanakan tugas.' },
+    labelKepada: 'Nama Pegawai yang Dinyatakan',
+    hintKepada: 'Nama lengkap pegawai',
+    showAlamat: false,
+    labelIsi: 'Dasar & Keterangan Tugas',
+    hintIsi: 'Tuliskan peraturan dasar pengangkatan dan rincian tugas.',
+    template: 'Yang diangkat berdasarkan Peraturan ... Nomor ... Tahun ... tentang ...\n... terhitung mulai tanggal ...\ntelah nyata menjalankan tugas sebagai ...\ndi ...',
+    rows: 6,
+  },
+
+  // Surat Undangan
+  SUD: {
+    guide: { title: 'Surat Undangan', desc: '"Kepada" = nama/jabatan yang diundang. Isi = hari/tanggal, waktu, tempat, dan acara.' },
+    labelKepada: 'Yang Diundang (Yth.)',
+    hintKepada: 'Nama jabatan atau instansi yang diundang',
+    showAlamat: true,
+    labelIsi: 'Keterangan Acara',
+    hintIsi: 'Isi dengan hari/tanggal, waktu, tempat, dan agenda acara.',
+    template: 'Mengharap kehadiran Bapak/Ibu/Sdr. pada:\nHari/Tanggal  : ...\nWaktu         : Pukul ...\nTempat        : ...\nAcara         : ...\n\nDemikian undangan ini disampaikan, atas kehadiran Bapak/Ibu diucapkan terima kasih.',
+    rows: 8,
+  },
+
+  // Pengumuman
+  PNG: {
+    guide: { title: 'Pengumuman', desc: 'Pengumuman untuk masyarakat umum. "Kepada" = sasaran pengumuman. Tidak perlu alamat tujuan.' },
+    labelKepada: 'Kepada Yth. (Sasaran)',
+    hintKepada: 'Contoh: Seluruh warga Desa Bangunrejo',
+    showAlamat: false,
+    labelIsi: 'Isi Pengumuman',
+    hintIsi: 'Tulis informasi yang ingin disampaikan kepada masyarakat.',
+    template: null, rows: 8,
+  },
+
+  // Laporan
+  LPR: {
+    guide: { title: 'Laporan', desc: '"Kepada" = pimpinan/atasan penerima laporan. Isi = laporan kegiatan dengan struktur A. Pendahuluan, B. Isi/Kegiatan, C. Kesimpulan.' },
+    labelKepada: 'Ditujukan Kepada (Yth.)',
+    hintKepada: 'Jabatan atasan penerima laporan',
+    showAlamat: false,
+    labelIsi: 'Isi Laporan',
+    hintIsi: 'Gunakan struktur: Pendahuluan → Kegiatan → Hasil → Kesimpulan.',
+    template: 'A. PENDAHULUAN\n   1. Latar Belakang\n      ...\n   2. Tujuan\n      ...\n\nB. KEGIATAN YANG DILAKSANAKAN\n   ...\n\nC. HASIL YANG DICAPAI\n   ...\n\nD. KESIMPULAN DAN SARAN\n   ...\n\nE. PENUTUP\n   Demikian laporan ini dibuat sebagai bahan pertanggungjawaban.',
+    rows: 14,
+  },
+
+  // Rekomendasi
+  RKM: {
+    guide: { title: 'Rekomendasi', desc: '"Kepada" = nama/pihak yang diberi rekomendasi. Isi = dasar dan isi rekomendasi.' },
+    labelKepada: 'Nama / Pihak yang Direkomendasikan',
+    hintKepada: 'Nama orang atau instansi yang menerima rekomendasi',
+    showAlamat: false,
+    labelIsi: 'Dasar dan Isi Rekomendasi',
+    hintIsi: 'Jelaskan dasar pemberian rekomendasi dan rekomendasinya.',
+    template: 'a. Dasar : ...\nb. Menimbang : ...\n\n... memberikan rekomendasi kepada:\nNama/Obyek : ...\n\nUntuk:\n...\n\nDemikian rekomendasi ini dibuat untuk dipergunakan seperlunya.',
+    rows: 8,
+  },
+};
+
+function onJenisChange(sel) {
+  const opt  = sel.options[sel.selectedIndex];
+  const kode = opt?.dataset?.kode ?? '';
+  const cfg  = SURAT_CONFIG[kode] || SURAT_CONFIG.default;
+
+  // Panduan
+  const guide = document.getElementById('surat-guide');
+  if (cfg.guide && kode) {
+    document.getElementById('guide-title').textContent = cfg.guide.title;
+    document.getElementById('guide-desc').textContent  = cfg.guide.desc;
+    guide.classList.remove('hidden');
+  } else {
+    guide.classList.add('hidden');
+  }
+
+  // Kepada
+  const wrapKepada = document.getElementById('wrap-kepada');
+  if (cfg.labelKepada === null) {
+    wrapKepada.classList.add('hidden');
+  } else {
+    wrapKepada.classList.remove('hidden');
+    document.getElementById('label-kepada').innerHTML = cfg.labelKepada + ' <span class="text-red-500">*</span>';
+    document.getElementById('hint-kepada').textContent = cfg.hintKepada ?? '';
+  }
+
+  // Alamat Tujuan
+  const wrapAlamat = document.getElementById('wrap-alamat');
+  cfg.showAlamat ? wrapAlamat.classList.remove('hidden') : wrapAlamat.classList.add('hidden');
+
+  // Isi surat
+  const txtIsi = document.getElementById('inp-isi');
+  document.getElementById('label-isi').innerHTML = (cfg.labelIsi ?? 'Isi Surat') + ' <span class="text-red-500">*</span>';
+  document.getElementById('hint-isi').textContent = cfg.hintIsi ?? '';
+  txtIsi.rows = cfg.rows ?? 8;
+
+  // Tombol template
+  const btnTmpl = document.getElementById('btn-template');
+  if (cfg.template) {
+    btnTmpl.classList.remove('hidden');
+    btnTmpl.setAttribute('data-tmpl', cfg.template);
+  } else {
+    btnTmpl.classList.add('hidden');
+  }
+
+  // Label perihal
+  const perihalLabel = { PRD:'Judul Peraturan', KKD:'Judul Keputusan', LPR:'Judul Laporan' };
+  document.getElementById('label-perihal').innerHTML =
+    (perihalLabel[kode] ?? 'Perihal / Hal') + ' <span class="text-red-500">*</span>';
+}
+
+function insertTemplate() {
+  const btn = document.getElementById('btn-template');
+  const tmpl = btn.getAttribute('data-tmpl');
+  const txt = document.getElementById('inp-isi');
+  if (txt.value.trim() === '' || confirm('Ganti isi dengan template panduan?')) {
+    txt.value = tmpl;
+    txt.focus();
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   // Buka tab Buat jika ada error validasi
   @if($errors->hasBag('default') || $errors->any())
@@ -412,6 +657,10 @@ document.addEventListener('DOMContentLoaded', () => {
   @else
     showSuratTab('daftar');
   @endif
+
+  // Trigger change jika ada old value (saat validasi gagal)
+  const sel = document.getElementById('sel-jenis');
+  if (sel && sel.value) onJenisChange(sel);
 });
 </script>
 @endpush
