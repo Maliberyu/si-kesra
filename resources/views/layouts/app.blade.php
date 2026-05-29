@@ -374,6 +374,12 @@
                 <i class="fas fa-users-cog nav-icon"></i>
                 <span>User Management</span>
             </a>
+
+            <a href="{{ route('dashboard') }}?tab=profilDesa"
+               class="nav-item {{ $tab === 'profilDesa' ? 'active' : '' }}">
+                <i class="fas fa-landmark nav-icon"></i>
+                <span>Profil Desa</span>
+            </a>
             @endif
 
             <a href="{{ route('profile.edit') }}"
@@ -441,6 +447,7 @@
                         'posyandu'    => 'Layanan Posyandu',
                         'bantuan'     => 'Penerima Bantuan',
                         'serapanMbg'  => 'Program MBG',
+                        'profilDesa'  => 'Profil Desa',
                         default       => 'Dashboard',
                     };
                     if (str_starts_with(request()->path(), 'admin')) $pageTitle = 'User Management';

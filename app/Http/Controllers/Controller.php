@@ -208,14 +208,35 @@ class Controller extends BaseController
         
             
         // === DATA UNTUK SURAT ===
-            $suratList = Surat::with('jenisNaskah')->latest()->paginate(10);
-            $jenisNaskahList = JenisNaskah::all();
-            $jenisNama = trim(strtolower($surat->jenisNaskah->nama ?? ''));
+        $suratList = Surat::with('jenisNaskah')->latest()->get();
+        $jenisNaskahList = JenisNaskah::orderBy('kategori')->orderBy('nama')->get();
+
+        // === PROFIL DESA ===
+        $profilDesa = DB::table('profil_desa')->first();
 
         // === DATA KAJIAN BULANAN ===
         $kajianList = DB::table('kajian_bulanan')
             ->orderBy('tanggal', 'desc')
             ->get();
+
+        // === DEMOGRAFI: JENIS KELAMIN ===
+        $totalLaki = DB::table('penduduk')
+            ->where('jenis_kelamin', 'L')
+            ->where('status_hidup', 'Hidup')
+            ->count();
+        $totalPerempuan = DB::table('penduduk')
+            ->where('jenis_kelamin', 'P')
+            ->where('status_hidup', 'Hidup')
+            ->count();
+
+        // === POSYANDU PER BULAN (12 bulan tahun ini) ===
+        $posyanduPerBulan = [];
+        for ($m = 1; $m <= 12; $m++) {
+            $posyanduPerBulan[] = DB::table('posyandu')
+                ->whereMonth('tanggal', $m)
+                ->whereYear('tanggal', Carbon::now()->year)
+                ->count();
+        }
 
         $penduduk = null;
 
@@ -247,16 +268,17 @@ class Controller extends BaseController
             'anakPerKK',
             'dusunLabels',
             'dusunData',
-            'kajianList',
+            'pendudukPerDusun',
             'kajianList',
             'daftarAlamat',
             'serapanMbgList',
             'suratList',
             'jenisNaskahList',
-            'daftarWilayah'  
-
-        
-
+            'daftarWilayah',
+            'totalLaki',
+            'totalPerempuan',
+            'posyanduPerBulan',
+            'profilDesa'
         ));
     }
 
@@ -894,39 +916,35 @@ public function storeSerapanMbg(Request $request)
     public function pdfSurat($id)
     {
         $surat = Surat::with('jenisNaskah', 'dariUser')->findOrFail($id);
-        
-        $desa = (object) [
-            'nama' => 'Bangunrejo',
-            'kecamatan' => 'Lawang',
-            'kabupaten' => 'Malang'
+
+        // Ambil profil desa dari DB — bukan hardcode
+        $desakData = DB::table('profil_desa')->first();
+        $desa = $desakData ?? (object)[
+            'nama_desa'           => 'Bangunrejo',
+            'kecamatan'           => 'Lawang',
+            'kabupaten'           => 'Malang',
+            'provinsi'            => 'Jawa Timur',
+            'kode_pos'            => null,
+            'telepon'             => null,
+            'email'               => null,
+            'kepala_desa'         => '',
+            'jabatan_kepala_desa' => 'Kepala Desa',
+            'logo_path'           => null,
         ];
+        // Alias agar template bisa pakai $desa->nama
+        $desa->nama = $desa->nama_desa ?? 'Bangunrejo';
 
-        $jenisNama = trim(strtolower($surat->jenisNaskah->nama ?? ''));
-        $normalized = preg_replace('/[^a-z0-9]/', '', $jenisNama);
+        // Gunakan template_path dari jenis_naskah, fallback ke surat.print
+        $templatePath = $surat->jenisNaskah?->template_path;
+        $view = ($templatePath && view()->exists($templatePath))
+            ? $templatePath
+            : 'surat.print';
 
-        $viewMap = [
-            'surattugas' => 'surat.surat-tugas',
-            'notadinas' => 'surat.nota-dinas',
-            'suratketerangan' => 'surat.surat-keterangan',
-            'suratedaran' => 'surat.surat-edaran',
-            'surat' => 'surat.surat-umum',
-            'pengumuman' => 'surat.pengumuman',
-            'laporan' => 'surat.laporan',
-        ];
+        $pdf = \PDF::loadView($view, compact('surat', 'desa'))
+                   ->setPaper('a4', 'portrait');
 
-        $view = $viewMap[$normalized] ?? 'surat.print';
-        // dd([
-        //     'nomor_surat' => $surat->nomor_surat,
-        //     'jenis_nama_asli' => $surat->jenisNaskah->nama ?? 'NULL',
-        //     'normalized_key' => $normalized,
-        //     'view_yang_dipakai' => $view,
-        //     'file_ada?' => view()->exists($view)
-        // ]);
-
-        $pdf = \PDF::loadView($view, compact('surat', 'desa'));
-        
-        $safeNomor = str_replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], '-', $surat->nomor_surat);
-        $filename = 'surat-' . $safeNomor . '.pdf';
+        $safeNomor = str_replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], '-', $surat->nomor_surat ?? 'surat');
+        $filename  = 'surat-' . $safeNomor . '.pdf';
 
         return $pdf->stream($filename);
     }
@@ -941,37 +959,120 @@ public function storeSerapanMbg(Request $request)
         ]);
 
         $jenis = JenisNaskah::findOrFail($request->jenis_naskah_id);
-        $kodeJenis = strtoupper(substr(str_replace(' ', '', $jenis->nama), 0, 3));
         $tahun = date('Y', strtotime($request->tanggal_surat));
-        
-        $lastSurat = Surat::where('jenis_naskah_id', $request->jenis_naskah_id)
-                          ->whereYear('tanggal_surat', $tahun)
-                          ->orderBy('nomor_surat', 'desc')
-                          ->first();
 
-        $nomorUrut = 1;
-        if ($lastSurat && preg_match('/^' . preg_quote($kodeJenis, '/') . '\/(\d+)/', $lastSurat->nomor_surat, $matches)) {
-            $nomorUrut = (int)$matches[1] + 1;
-        }
+        // Gunakan kode dari tabel jenis_naskah (sudah di-seed via migration)
+        $kodeJenis = strtoupper($jenis->kode ?? preg_replace('/[aeiou\s]/i', '', $jenis->nama));
 
+        // Cari nomor terbesar dengan prefix kode+tahun yang sama
+        $existingMax = Surat::where('nomor_surat', 'like', $kodeJenis . '/%/' . $tahun)
+            ->get()
+            ->map(fn($s) => (int)explode('/', $s->nomor_surat)[1])
+            ->max();
+
+        $nomorUrut  = ($existingMax ?? 0) + 1;
         $nomorSurat = sprintf('%s/%03d/DES/%d', $kodeJenis, $nomorUrut, $tahun);
 
+        // Safety: loop jika ada race condition duplikat
+        while (Surat::where('nomor_surat', $nomorSurat)->exists()) {
+            $nomorUrut++;
+            $nomorSurat = sprintf('%s/%03d/DES/%d', $kodeJenis, $nomorUrut, $tahun);
+        }
+
         $surat = Surat::create([
-            'nomor_surat' => $nomorSurat,
-            'tanggal_surat' => $request->tanggal_surat,
-            'perihal' => $request->perihal,
-            'isi_ringkas' => $request->isi_ringkas,
-            'jenis_naskah_id' => $request->jenis_naskah_id,
-            'dari_user_id' => auth()->id(),
-            'kepada_eksternal' => $request->kepada_eksternal,
+            'nomor_surat'          => $nomorSurat,
+            'tanggal_surat'        => $request->tanggal_surat,
+            'perihal'              => $request->perihal,
+            'isi_ringkas'          => $request->isi_ringkas,
+            'jenis_naskah_id'      => $request->jenis_naskah_id,
+            'dari_user_id'         => auth()->id(),
+            'kepada_eksternal'     => $request->kepada_eksternal,
+            'alamat_tujuan'        => $request->alamat_tujuan,
+            'lampiran'             => $request->lampiran,
+            'tembusan'             => $request->tembusan,
             'klasifikasi_keamanan' => $request->klasifikasi_keamanan ?? 'biasa',
-            'status' => 'draft'
+            'sifat_kecepatan'      => $request->sifat_kecepatan ?? 'biasa',
+            'nama_penandatangan'   => $request->nama_penandatangan,
+            'jabatan_penandatangan'=> $request->jabatan_penandatangan,
+            'pangkat_penandatangan'=> $request->pangkat_penandatangan,
+            'nip_penandatangan'    => $request->nip_penandatangan,
+            'status'               => 'draft',
         ]);
 
         return back()->with('success', 'Surat berhasil disimpan sebagai draft.');
     }
 
-//pdf
+    public function tandatanganSurat(Request $request, $id)
+    {
+        $surat = Surat::findOrFail($id);
+        if ($surat->status !== 'draft') {
+            return back()->with('error', 'Surat ini sudah ditandatangani.');
+        }
+        $surat->update(['status' => 'ditandatangani']);
+        return back()->with('success', 'Surat berhasil ditandatangani.');
+    }
+
+    public function destroySurat($id)
+    {
+        $surat = Surat::findOrFail($id);
+        if ($surat->status === 'ditandatangani') {
+            return back()->with('error', 'Surat yang sudah ditandatangani tidak dapat dihapus.');
+        }
+        $surat->delete();
+        return back()->with('success', 'Draft surat berhasil dihapus.');
+    }
+
+    // ── PROFIL DESA ────────────────────────────────────────────────────────
+
+    public function profilDesa()
+    {
+        $profil = DB::table('profil_desa')->first();
+        return view('partials.profil-desa-form', compact('profil'));
+    }
+
+    public function updateProfilDesa(Request $request)
+    {
+        $request->validate([
+            'nama_desa'           => 'required|string|max:100',
+            'alamat'              => 'nullable|string|max:255',
+            'kecamatan'           => 'nullable|string|max:100',
+            'kabupaten'           => 'nullable|string|max:100',
+            'provinsi'            => 'nullable|string|max:100',
+            'kode_pos'            => 'nullable|string|max:10',
+            'telepon'             => 'nullable|string|max:30',
+            'email'               => 'nullable|email|max:100',
+            'website'             => 'nullable|string|max:150',
+            'kepala_desa'         => 'nullable|string|max:100',
+            'nip_kepala_desa'     => 'nullable|string|max:30',
+            'jabatan_kepala_desa' => 'nullable|string|max:100',
+            'logo'                => 'nullable|image|mimes:png,jpg,jpeg|max:2048',
+        ]);
+
+        $data = $request->only([
+            'nama_desa','alamat','kecamatan','kabupaten','provinsi',
+            'kode_pos','telepon','email','website',
+            'kepala_desa','nip_kepala_desa','jabatan_kepala_desa',
+            'visi','misi',
+        ]);
+
+        if ($request->hasFile('logo')) {
+            $file = $request->file('logo');
+            $path = public_path('images/logo-desa.png');
+            $file->move(public_path('images'), 'logo-desa.png');
+            $data['logo_path'] = 'images/logo-desa.png';
+        }
+
+        $data['updated_at'] = now();
+
+        if (DB::table('profil_desa')->count() > 0) {
+            DB::table('profil_desa')->update($data);
+        } else {
+            $data['created_at'] = now();
+            DB::table('profil_desa')->insert($data);
+        }
+
+        return back()->with('success', 'Profil desa berhasil diperbarui.');
+    }
 
     // ========================
     // HELPER

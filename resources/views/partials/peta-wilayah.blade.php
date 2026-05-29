@@ -1,109 +1,475 @@
+{{-- Peta Wilayah — admin design system --}}
 <div id="petaWilayah" class="menu-content hidden">
-  <h2 class="text-2xl font-bold mb-6 text-gray-800">Peta Wilayah Desa</h2>
 
-  @if(session('success'))
-    <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-6 rounded-lg">{{ session('success') }}</div>
-  @endif
-  @if($errors->any())
-    <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded-lg">
-      <ul class="list-disc pl-5">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
-    </div>
-  @endif
-
-  <!-- Form tambah wilayah -->
-<div class="bg-white p-6 rounded-xl shadow-lg mb-6">
-  <h3 class="text-lg font-semibold mb-4 text-gray-700">Tambah Lokasi Wilayah</h3>
-  <form action="{{ route('peta.wilayah.store') }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-    @csrf
-    <input type="text" name="nama_wilayah" required placeholder="Nama Wilayah (contoh: Dusun Gagak 1)" value="{{ old('nama_wilayah') }}" class="border border-gray-300 px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-    
-    <select name="jenis_wilayah" required class="border border-gray-300 px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-      <option value="" disabled selected>Pilih Jenis Wilayah</option>
-      <option value="DUSUN" {{ old('jenis_wilayah') == 'DUSUN' ? 'selected' : '' }}>Dusun</option>
-      <option value="POSYANDU" {{ old('jenis_wilayah') == 'POSYANDU' ? 'selected' : '' }}>Posyandu</option>
-      <option value="RW" {{ old('jenis_wilayah') == 'RW' ? 'selected' : '' }}>RW</option>
-      <option value="RT" {{ old('jenis_wilayah') == 'RT' ? 'selected' : '' }}>RT</option>
-      <option value="LAINNYA" {{ old('jenis_wilayah') == 'LAINNYA' ? 'selected' : '' }}>Lainnya</option>
-    </select>
-
-    <div class="md:col-span-2">
-      <label class="block text-sm font-medium text-gray-700 mb-2">Foto Wilayah (Opsional)</label>
-      <input type="file" name="poto" accept="image/*" class="border border-gray-300 px-4 py-2 rounded-lg w-full">
-      <p class="text-xs text-gray-500 mt-1">Format: JPG, PNG. Maks: 2MB</p>
-    </div>
-    <input type="number" step="0.00000001" name="latitude" id="input-latitude" required placeholder="Latitude" value="{{ old('latitude') }}" class="border border-gray-300 px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-    <input type="number" step="0.00000001" name="longitude" id="input-longitude" required placeholder="Longitude" value="{{ old('longitude') }}" class="border border-gray-300 px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-    <!-- ✅ TOMBOL LOKASI SAAT INI -->
-        <div class="md:col-span-2 flex items-center gap-2">
-        <button type="button" 
-                onclick="getCurrentLocation()"
-                class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-medium transition shadow">
-             Ambil Lokasi Saat Ini
-        </button>
-        <span id="location-status" class="text-xs text-gray-500"></span>
+    {{-- Header --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+        <div>
+            <h2 class="text-xl font-bold text-gray-900">Peta Wilayah Desa</h2>
+            <p class="text-sm text-gray-500 mt-0.5">Mapping koordinat, batas wilayah, dan lokasi penting desa</p>
         </div>
-    <!-- <input type="number" step="0.00000001" name="latitude" required placeholder="Latitude" value="{{ old('latitude') }}" class="border border-gray-300 px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-    <input type="number" step="0.00000001" name="longitude" required placeholder="Longitude" value="{{ old('longitude') }}" class="border border-gray-300 px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-     -->
-    <textarea name="deskripsi" placeholder="Deskripsi" rows="3" class="md:col-span-2 border border-gray-300 px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">{{ old('deskripsi') }}</textarea>
-    
-    <input type="number" name="jumlah_penduduk" placeholder="Jumlah Penduduk/KK" class="border border-gray-300 px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-    
-    <div class="md:col-span-2 flex justify-end space-x-3">
-      <button type="reset" class="px-6 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition">Reset</button>
-      <button type="submit" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">Simpan Wilayah</button>
     </div>
-  </form>
-</div>
 
-  <!-- Tabel wilayah -->
-  @if($petaWilayah->count() > 0)
-    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-      <div class="px-6 py-4 bg-gray-50 border-b">
-        <h3 class="text-lg font-semibold text-gray-700">Daftar Wilayah Tercatat ({{ $petaWilayah->count() }})</h3>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead class="bg-gray-100 text-gray-700">
-            <tr>
-              <th class="px-4 py-3 text-left font-semibold">Nama Wilayah</th>
-              <th class="px-4 py-3 text-left font-semibold">Jenis</th>
-              <th class="px-4 py-3 text-center font-semibold">Koordinat</th>
-              <th class="px-4 py-3 text-left font-semibold">Jumlah Penduduk</th>
-              <th class="px-4 py-3 text-left font-semibold">Deskripsi</th>
-              <th class="px-4 py-3 text-center font-semibold">Aksi</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-200">
-            @foreach($petaWilayah as $wilayah)
-              <tr class="hover:bg-gray-50 transition">
-                <td class="px-4 py-3 font-medium">{{ $wilayah->nama_wilayah }}</td>
-                <td class="px-4 py-3"><span class="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-semibold">{{ $wilayah->jenis_wilayah ?? 'Tidak Diketahui' }}</span></td>
-                <td class="px-4 py-3 text-center text-xs">{{ $wilayah->latitude ?? '-' }}, {{ $wilayah->longitude ?? '-' }}</td>
-                <td class="px-4 py-3">{{ $wilayah->jumlah_penduduk ?? '-' }}</td>
-                <td class="px-4 py-3 text-gray-600 max-w-xs truncate" title="{{ $wilayah->deskripsi }}">{{ Str::limit($wilayah->deskripsi ?? '-', 50) }}</td>
-                <td class="px-4 py-3 text-center space-x-2">
-                  <button onclick="editWilayah({{ $wilayah->id }})" class="text-blue-600 hover:text-blue-800 text-xs font-medium transition">Edit</button>
-                  <form action="{{ route('peta.wilayah.destroy', $wilayah->id) }}" method="POST" class="inline">@csrf @method('DELETE')
-                    <button type="submit" onclick="return confirm('Yakin hapus {{ $wilayah->nama_wilayah }}?')" class="text-red-600 hover:text-red-800 text-xs font-medium transition">Hapus</button>
-                  </form>
-                </td>
-              </tr>
+    {{-- Stat cards --}}
+    @php
+        $totalWilayah  = isset($petaWilayah) ? $petaWilayah->count() : 0;
+        $jumlahDusun   = isset($petaWilayah) ? $petaWilayah->where('jenis_wilayah','DUSUN')->count() : 0;
+        $jumlahPosyandu= isset($petaWilayah) ? $petaWilayah->where('jenis_wilayah','POSYANDU')->count() : 0;
+        $jumlahRtRw    = isset($petaWilayah) ? $petaWilayah->whereIn('jenis_wilayah',['RT','RW'])->count() : 0;
+    @endphp
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="stat-card bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-9 h-9 rounded-lg bg-green-50 flex items-center justify-center">
+                    <i class="fa-solid fa-map-location-dot text-green-600 text-sm"></i>
+                </div>
+                <span class="text-xs font-semibold text-gray-400">Total</span>
+            </div>
+            <div class="text-2xl font-bold text-gray-800">{{ $totalWilayah }}</div>
+            <div class="text-xs text-gray-500 mt-0.5">Total Titik Wilayah</div>
+        </div>
+        <div class="stat-card bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center">
+                    <i class="fa-solid fa-village text-blue-600 text-sm"></i>
+                </div>
+                <span class="text-xs font-semibold text-blue-400">Dusun</span>
+            </div>
+            <div class="text-2xl font-bold text-gray-800">{{ $jumlahDusun }}</div>
+            <div class="text-xs text-gray-500 mt-0.5">Titik Dusun</div>
+        </div>
+        <div class="stat-card bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-9 h-9 rounded-lg bg-teal-50 flex items-center justify-center">
+                    <i class="fa-solid fa-stethoscope text-teal-600 text-sm"></i>
+                </div>
+                <span class="text-xs font-semibold text-teal-400">Posyandu</span>
+            </div>
+            <div class="text-2xl font-bold text-gray-800">{{ $jumlahPosyandu }}</div>
+            <div class="text-xs text-gray-500 mt-0.5">Titik Posyandu</div>
+        </div>
+        <div class="stat-card bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-9 h-9 rounded-lg bg-orange-50 flex items-center justify-center">
+                    <i class="fa-solid fa-signs-post text-orange-500 text-sm"></i>
+                </div>
+                <span class="text-xs font-semibold text-orange-400">RT/RW</span>
+            </div>
+            <div class="text-2xl font-bold text-gray-800">{{ $jumlahRtRw }}</div>
+            <div class="text-xs text-gray-500 mt-0.5">Titik RT/RW</div>
+        </div>
+    </div>
+
+    {{-- Tab pills --}}
+    <div class="flex gap-1 mb-5 bg-slate-100 p-1 rounded-xl w-fit flex-wrap">
+        <button onclick="switchPetaTab('tabPetaMap','btnPetaMap')"
+                id="btnPetaMap"
+                class="peta-tab-btn bg-white shadow-sm text-gray-800 px-4 py-2 text-sm font-semibold rounded-lg transition">
+            <i class="fa-solid fa-map mr-1.5 text-xs"></i>Peta Interaktif
+        </button>
+        <button onclick="switchPetaTab('tabPetaDaftar','btnPetaDaftar')"
+                id="btnPetaDaftar"
+                class="peta-tab-btn text-gray-500 hover:text-gray-700 px-4 py-2 text-sm font-semibold rounded-lg transition">
+            <i class="fa-solid fa-list mr-1.5 text-xs"></i>Daftar Wilayah
+        </button>
+        @if(Auth::user()->hasAnyRole(['super_admin','admin_desa','petugas_sensus']))
+        <button onclick="switchPetaTab('tabPetaTambah','btnPetaTambah')"
+                id="btnPetaTambah"
+                class="peta-tab-btn text-gray-500 hover:text-gray-700 px-4 py-2 text-sm font-semibold rounded-lg transition">
+            <i class="fa-solid fa-plus mr-1.5 text-xs"></i>Tambah Lokasi
+        </button>
+        @endif
+    </div>
+
+    {{-- ── TAB: Peta Interaktif ───────────────────────────────────────────── --}}
+    <div id="tabPetaMap">
+        {{-- Legend --}}
+        <div class="flex flex-wrap gap-2 mb-3">
+            @php
+            $legendColors = ['DUSUN'=>['bg-green-100 text-green-700','#22c55e'],'POSYANDU'=>['bg-teal-100 text-teal-700','#14b8a6'],'RW'=>['bg-blue-100 text-blue-700','#3b82f6'],'RT'=>['bg-orange-100 text-orange-700','#f97316'],'LAINNYA'=>['bg-slate-100 text-slate-600','#94a3b8']];
+            $jenisCount = isset($petaWilayah) ? $petaWilayah->groupBy('jenis_wilayah') : collect();
+            @endphp
+            @foreach($jenisCount as $jenis => $items)
+            @php $lc = $legendColors[$jenis] ?? $legendColors['LAINNYA']; @endphp
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full {{ $lc[0] }}">
+                <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:{{ $lc[1] }}"></span>
+                {{ $jenis }}: {{ $items->count() }}
+            </span>
             @endforeach
-          </tbody>
-        </table>
-      </div>
+        </div>
+        <div class="sk-card rounded-xl overflow-hidden" style="height:500px;">
+            <div id="mapPeta" style="height:100%; width:100%;"></div>
+        </div>
     </div>
-  @else
-    <div class="text-center py-12 bg-gray-50 rounded-xl">
-      <p class="text-gray-500 text-lg">Belum ada data wilayah tercatat.</p>
-      <p class="text-gray-400 text-sm mt-2">Tambahkan wilayah pertama menggunakan form di atas!</p>
-    </div>
-  @endif
 
-  <!-- Peta interaktif -->
-  <div class="mt-6 p-6 bg-white rounded-xl shadow-lg">
-    <h3 class="text-lg font-semibold mb-4 text-gray-700">Peta Interaktif Wilayah Desa</h3>
-    <div id="mapPeta" class="h-[600px] w-full rounded-lg shadow-inner"></div>
-  </div>
+    {{-- ── TAB: Daftar Wilayah ────────────────────────────────────────────── --}}
+    <div id="tabPetaDaftar" class="hidden">
+        {{-- Flash messages --}}
+        @if(session('success'))
+        <div class="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-xl mb-4 flex items-center gap-2 text-sm">
+            <i class="fa-solid fa-circle-check"></i> {{ session('success') }}
+        </div>
+        @endif
+
+        {{-- Filter bar --}}
+        <div class="flex flex-col sm:flex-row gap-3 mb-4">
+            <div class="relative flex-1 max-w-xs">
+                <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                <input type="text" id="searchWilayah" oninput="filterWilayahTable()"
+                       placeholder="Cari nama wilayah..."
+                       class="sk-input pl-8 w-full text-sm">
+            </div>
+            <select id="filterJenisWilayah" onchange="filterWilayahTable()"
+                    class="sk-input text-sm w-full sm:w-auto">
+                <option value="">Semua Jenis</option>
+                @foreach(['DUSUN','POSYANDU','RW','RT','LAINNYA'] as $jw)
+                <option value="{{ $jw }}">{{ $jw }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        @if(isset($petaWilayah) && $petaWilayah->count() > 0)
+        <div class="sk-card rounded-xl overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="sk-table w-full text-sm" id="tabelWilayah">
+                    <thead>
+                        <tr>
+                            <th>Nama Wilayah</th>
+                            <th>Jenis</th>
+                            <th class="text-center hidden md:table-cell">Koordinat</th>
+                            <th class="hidden lg:table-cell">Jml Penduduk</th>
+                            <th class="hidden lg:table-cell">Deskripsi</th>
+                            <th class="text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($petaWilayah as $wilayah)
+                        @php $lc = $legendColors[$wilayah->jenis_wilayah ?? 'LAINNYA'] ?? $legendColors['LAINNYA']; @endphp
+                        <tr class="wilayah-row"
+                            data-nama="{{ strtolower($wilayah->nama_wilayah ?? '') }}"
+                            data-jenis="{{ $wilayah->jenis_wilayah ?? 'LAINNYA' }}">
+                            <td>
+                                <div class="font-semibold text-gray-800">{{ $wilayah->nama_wilayah }}</div>
+                                @if($wilayah->latitude && $wilayah->longitude)
+                                <div class="text-xs text-gray-400 md:hidden">
+                                    {{ number_format($wilayah->latitude,6) }}, {{ number_format($wilayah->longitude,6) }}
+                                </div>
+                                @endif
+                            </td>
+                            <td>
+                                <span class="badge text-xs {{ $lc[0] }}">{{ $wilayah->jenis_wilayah ?? '-' }}</span>
+                            </td>
+                            <td class="text-center hidden md:table-cell">
+                                @if($wilayah->latitude && $wilayah->longitude)
+                                <button onclick="flyToMarker({{ $wilayah->latitude }}, {{ $wilayah->longitude }})"
+                                        class="text-xs text-blue-600 hover:underline font-mono">
+                                    {{ number_format($wilayah->latitude,5) }}, {{ number_format($wilayah->longitude,5) }}
+                                </button>
+                                @else
+                                <span class="text-gray-300">—</span>
+                                @endif
+                            </td>
+                            <td class="hidden lg:table-cell text-gray-600">
+                                {{ $wilayah->jumlah_penduduk ? number_format($wilayah->jumlah_penduduk) : '—' }}
+                            </td>
+                            <td class="hidden lg:table-cell text-gray-500 max-w-xs">
+                                <span class="truncate block max-w-[180px]" title="{{ $wilayah->deskripsi ?? '' }}">
+                                    {{ \Illuminate\Support\Str::limit($wilayah->deskripsi ?? '—', 45) }}
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <div class="flex items-center justify-center gap-2">
+                                    @if($wilayah->latitude && $wilayah->longitude)
+                                    <button onclick="flyToMarker({{ $wilayah->latitude }},{{ $wilayah->longitude }}); switchPetaTab('tabPetaMap','btnPetaMap')"
+                                            class="text-xs text-blue-600 hover:text-blue-800 font-medium transition">
+                                        <i class="fa-solid fa-map-pin text-[10px]"></i>
+                                    </button>
+                                    @endif
+                                    @if(Auth::user()->hasAnyRole(['super_admin','admin_desa','petugas_sensus']))
+                                    <button onclick="editWilayah({{ $wilayah->id }})"
+                                            class="text-xs text-orange-600 hover:text-orange-800 font-medium transition">
+                                        Edit
+                                    </button>
+                                    <form action="{{ route('peta.wilayah.destroy', $wilayah->id) }}" method="POST" class="inline"
+                                          onsubmit="return confirm('Hapus {{ $wilayah->nama_wilayah }}?')">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="text-xs text-red-500 hover:text-red-700 font-medium transition">Hapus</button>
+                                    </form>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @else
+        <div class="text-center py-14 bg-slate-50 rounded-xl border border-dashed border-gray-200">
+            <i class="fa-solid fa-map text-4xl text-gray-300 mb-3"></i>
+            <p class="text-gray-400 text-sm">Belum ada data wilayah tercatat</p>
+        </div>
+        @endif
+    </div>
+
+    {{-- ── TAB: Tambah Lokasi ──────────────────────────────────────────────── --}}
+    @if(Auth::user()->hasAnyRole(['super_admin','admin_desa','petugas_sensus']))
+    <div id="tabPetaTambah" class="hidden">
+        @if($errors->any())
+        <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl mb-4 text-sm">
+            <ul class="list-disc pl-4 space-y-1">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
+        </div>
+        @endif
+
+        <div class="sk-card rounded-xl p-6 max-w-2xl">
+            <h3 class="font-bold text-gray-800 mb-5 flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-green-50 flex items-center justify-center">
+                    <i class="fa-solid fa-plus text-green-600 text-xs"></i>
+                </span>
+                Tambah Titik Wilayah
+            </h3>
+            <form action="{{ route('peta.wilayah.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                @csrf
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="sk-label">Nama Wilayah <span class="text-red-500">*</span></label>
+                        <input type="text" name="nama_wilayah" required
+                               placeholder="Contoh: Dusun Gagak 1"
+                               class="sk-input w-full" value="{{ old('nama_wilayah') }}">
+                    </div>
+                    <div>
+                        <label class="sk-label">Jenis Wilayah <span class="text-red-500">*</span></label>
+                        <select name="jenis_wilayah" required class="sk-input w-full">
+                            <option value="" disabled selected>— Pilih jenis —</option>
+                            @foreach(['DUSUN'=>'Dusun','POSYANDU'=>'Posyandu','RW'=>'RW','RT'=>'RT','LAINNYA'=>'Lainnya'] as $val=>$lbl)
+                            <option value="{{ $val }}" {{ old('jenis_wilayah')===$val?'selected':'' }}>{{ $lbl }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="sk-label">Latitude <span class="text-red-500">*</span></label>
+                        <input type="number" step="0.00000001" name="latitude" id="input-latitude" required
+                               placeholder="-7.123456" class="sk-input w-full" value="{{ old('latitude') }}">
+                    </div>
+                    <div>
+                        <label class="sk-label">Longitude <span class="text-red-500">*</span></label>
+                        <input type="number" step="0.00000001" name="longitude" id="input-longitude" required
+                               placeholder="110.123456" class="sk-input w-full" value="{{ old('longitude') }}">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <div class="flex items-center gap-3 p-3 bg-blue-50 rounded-xl border border-blue-100">
+                            <button type="button" onclick="getCurrentLocation()"
+                                    class="sk-btn-primary text-xs px-3 py-1.5 flex items-center gap-1.5">
+                                <i class="fa-solid fa-location-crosshairs text-[10px]"></i>
+                                Ambil Lokasi GPS
+                            </button>
+                            <span id="location-status" class="text-xs text-blue-600 font-medium"></span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="sk-label">Jumlah Penduduk / KK</label>
+                        <input type="number" name="jumlah_penduduk"
+                               placeholder="0" class="sk-input w-full" value="{{ old('jumlah_penduduk') }}">
+                    </div>
+                    <div>
+                        <label class="sk-label">Foto Wilayah</label>
+                        <input type="file" name="poto" accept="image/*"
+                               class="sk-input w-full text-sm text-gray-600">
+                        <p class="text-xs text-gray-400 mt-1">JPG/PNG, maks 2MB</p>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="sk-label">Deskripsi</label>
+                        <textarea name="deskripsi" rows="3"
+                                  placeholder="Keterangan singkat wilayah..."
+                                  class="sk-input w-full resize-none">{{ old('deskripsi') }}</textarea>
+                    </div>
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button type="submit" class="sk-btn-primary">
+                        <i class="fa-solid fa-floppy-disk mr-1.5"></i>Simpan Wilayah
+                    </button>
+                    <button type="reset" class="sk-btn-secondary">Reset</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    @endif
+
+    {{-- ── Modal Edit Wilayah ──────────────────────────────────────────────── --}}
+    @if(Auth::user()->hasAnyRole(['super_admin','admin_desa','petugas_sensus']))
+    <div id="modalEditWilayah" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                <h3 class="font-bold text-gray-800">Edit Wilayah</h3>
+                <button onclick="closeEditWilayah()"
+                        class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 transition">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+            <form id="formEditWilayah" method="POST" class="p-6 space-y-4">
+                @csrf @method('PUT')
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="sk-label">Nama Wilayah</label>
+                        <input type="text" name="nama_wilayah" id="editNamaWilayah" class="sk-input w-full">
+                    </div>
+                    <div>
+                        <label class="sk-label">Jenis Wilayah</label>
+                        <select name="jenis_wilayah" id="editJenisWilayah" class="sk-input w-full">
+                            @foreach(['DUSUN'=>'Dusun','POSYANDU'=>'Posyandu','RW'=>'RW','RT'=>'RT','LAINNYA'=>'Lainnya'] as $val=>$lbl)
+                            <option value="{{ $val }}">{{ $lbl }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="sk-label">Jumlah Penduduk</label>
+                        <input type="number" name="jumlah_penduduk" id="editJumlahPenduduk" class="sk-input w-full">
+                    </div>
+                    <div>
+                        <label class="sk-label">Latitude</label>
+                        <input type="number" step="0.00000001" name="latitude" id="editLat" class="sk-input w-full">
+                    </div>
+                    <div>
+                        <label class="sk-label">Longitude</label>
+                        <input type="number" step="0.00000001" name="longitude" id="editLng" class="sk-input w-full">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="sk-label">Deskripsi</label>
+                        <textarea name="deskripsi" id="editDeskripsi" rows="3" class="sk-input w-full resize-none"></textarea>
+                    </div>
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button type="submit" class="sk-btn-primary">
+                        <i class="fa-solid fa-floppy-disk mr-1.5"></i>Perbarui
+                    </button>
+                    <button type="button" onclick="closeEditWilayah()" class="sk-btn-secondary">Batal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    @endif
+
 </div>
+
+@push('scripts')
+<script>
+// ── Peta Leaflet (admin) — overrides initLeafletPeta dari dashboard.blade.php ──
+let adminMap = null;
+let leafletPetaInitialized = false;
+const petaAdminData = @json($petaWilayah ?? collect());
+
+// Alias agar showMenu() di dashboard.blade.php tetap bekerja
+function initLeafletPeta() { initPetaAdmin(); }
+
+function initPetaAdmin() {
+    if (adminMap || leafletPetaInitialized) return;
+    leafletPetaInitialized = true;
+    const coords = petaAdminData.filter(w => w.latitude && w.longitude);
+    const center = coords.length > 0 ? [coords[0].latitude, coords[0].longitude] : [-7.0, 110.4];
+    adminMap = L.map('mapPeta', { scrollWheelZoom: true }).setView(center, 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        { attribution: '© OpenStreetMap', maxZoom: 19 }).addTo(adminMap);
+    const colors = { DUSUN:'#22c55e', POSYANDU:'#14b8a6', RW:'#3b82f6', RT:'#f97316', LAINNYA:'#94a3b8' };
+    coords.forEach(w => {
+        const color = colors[w.jenis_wilayah] || colors.LAINNYA;
+        const marker = L.circleMarker([w.latitude, w.longitude], {
+            radius: 9, color: '#fff', weight: 2, fillColor: color, fillOpacity: 0.9
+        }).addTo(adminMap);
+        marker.bindPopup(`
+            <div style="min-width:140px">
+            <strong style="font-size:.9em">${w.nama_wilayah}</strong><br>
+            <span style="color:${color};font-size:.75em;font-weight:600">${w.jenis_wilayah}</span>
+            ${w.jumlah_penduduk ? `<br><small>Penduduk: ${w.jumlah_penduduk.toLocaleString('id-ID')}</small>` : ''}
+            ${w.deskripsi ? `<br><small style="color:#64748b">${w.deskripsi}</small>` : ''}
+            </div>
+        `);
+        marker.on('click', () => {
+            document.getElementById('input-latitude').value = w.latitude;
+            document.getElementById('input-longitude').value = w.longitude;
+        });
+    });
+    adminMap.on('click', e => {
+        document.getElementById('input-latitude').value  = e.latlng.lat.toFixed(8);
+        document.getElementById('input-longitude').value = e.latlng.lng.toFixed(8);
+        document.getElementById('location-status').textContent = `Koordinat ditentukan dari klik peta`;
+    });
+    adminMap.invalidateSize();
+}
+
+function flyToMarker(lat, lng) {
+    if (!adminMap) initPetaAdmin();
+    adminMap.flyTo([lat, lng], 17, { animate: true, duration: 1.2 });
+}
+
+// ── Tab switcher ─────────────────────────────────────────────────────────────
+function switchPetaTab(tabId, btnId) {
+    ['tabPetaMap','tabPetaDaftar','tabPetaTambah'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+    });
+    document.querySelectorAll('.peta-tab-btn').forEach(btn => {
+        btn.classList.remove('bg-white','shadow-sm','text-gray-800');
+        btn.classList.add('text-gray-500');
+    });
+    const tab = document.getElementById(tabId);
+    const btn = document.getElementById(btnId);
+    if (tab) {
+        tab.classList.remove('hidden');
+        if (tabId === 'tabPetaMap') setTimeout(initPetaAdmin, 100);
+    }
+    if (btn) {
+        btn.classList.add('bg-white','shadow-sm','text-gray-800');
+        btn.classList.remove('text-gray-500');
+    }
+}
+
+// ── Filter tabel wilayah ────────────────────────────────────────────────────
+function filterWilayahTable() {
+    const q     = (document.getElementById('searchWilayah')?.value || '').toLowerCase();
+    const jenis = (document.getElementById('filterJenisWilayah')?.value || '');
+    document.querySelectorAll('.wilayah-row').forEach(row => {
+        const matchQ = !q || row.dataset.nama.includes(q);
+        const matchJ = !jenis || row.dataset.jenis === jenis;
+        row.style.display = (matchQ && matchJ) ? '' : 'none';
+    });
+}
+
+// ── Edit Wilayah modal ───────────────────────────────────────────────────────
+const wilayahData = {};
+@if(isset($petaWilayah))
+@foreach($petaWilayah as $wil)
+wilayahData[{{ $wil->id }}] = @json($wil);
+@endforeach
+@endif
+
+function editWilayah(id) {
+    const w = wilayahData[id];
+    if (!w) return alert('Data tidak ditemukan');
+    document.getElementById('editNamaWilayah').value  = w.nama_wilayah || '';
+    document.getElementById('editJenisWilayah').value = w.jenis_wilayah || 'LAINNYA';
+    document.getElementById('editJumlahPenduduk').value = w.jumlah_penduduk || '';
+    document.getElementById('editLat').value          = w.latitude || '';
+    document.getElementById('editLng').value          = w.longitude || '';
+    document.getElementById('editDeskripsi').value    = w.deskripsi || '';
+    const form = document.getElementById('formEditWilayah');
+    if (form) {
+        form.action = `/peta-wilayah/${id}`;
+    }
+    document.getElementById('modalEditWilayah').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+function closeEditWilayah() {
+    document.getElementById('modalEditWilayah').classList.add('hidden');
+    document.body.style.overflow = '';
+}
+document.getElementById('modalEditWilayah')?.addEventListener('click', e => {
+    if (e.target.id === 'modalEditWilayah') closeEditWilayah();
+});
+
+// init peta saat tab aktif pertama
+document.addEventListener('DOMContentLoaded', () => {
+    // cek apakah tab petaWilayah aktif
+    const hash = new URLSearchParams(window.location.search).get('tab');
+    if (hash === 'petaWilayah') setTimeout(initPetaAdmin, 300);
+});
+</script>
+@endpush

@@ -9,6 +9,7 @@
   @include('partials.penerima-bantuan')
   @include('partials.program-mbg')
   @include('partials.surat-menyurat')
+  @include('partials.profil-desa-form', ['profil' => $profilDesa ?? null])
 
   {{-- CDN Libraries --}}
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>

@@ -17,10 +17,13 @@ class JenisNaskah extends Model
     protected $keyType = 'int';
 
     // Fillable fields
+    public $timestamps = false;
+
     protected $fillable = [
+        'kode',
         'kategori',
         'nama',
-        'template_path'
+        'template_path',
     ];
 
     // Relasi (opsional tapi bagus)

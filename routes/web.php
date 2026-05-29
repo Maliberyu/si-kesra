@@ -4,6 +4,8 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Admin\UserController; // PASTIKAN INI ADA
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 
 /*
 |--------------------------------------------------------------------------
@@ -15,8 +17,55 @@ use Illuminate\Support\Facades\Route;
 // PUBLIC ROUTES
 // ======================
 Route::get('/', function () {
-    return view('welcome');
-});
+    try {
+        $totalPenduduk = DB::table('penduduk')->where('status_hidup', 'Hidup')->count();
+        $totalKK       = DB::table('penduduk')->whereNotNull('no_kk')->where('no_kk','!=','')->distinct('no_kk')->count('no_kk');
+        $totalDusun    = DB::table('alamat_penduduk')->whereNotNull('dusun')->where('dusun','!=','')->distinct('dusun')->count('dusun');
+        $totalBansos   = DB::table('bansos_penduduk')->where('status_bansos','Aktif')->count();
+        $totalLaki     = DB::table('penduduk')->where('jenis_kelamin','L')->where('status_hidup','Hidup')->count();
+        $totalPerempuan= DB::table('penduduk')->where('jenis_kelamin','P')->where('status_hidup','Hidup')->count();
+
+        $pendudukPerDusun = DB::table('alamat_penduduk')
+            ->join('penduduk','alamat_penduduk.id_penduduk','=','penduduk.id_penduduk')
+            ->whereIn('alamat_penduduk.dusun',['Dusun 01','Dusun 02','Dusun 03','Dusun 04'])
+            ->select('alamat_penduduk.dusun', DB::raw('COUNT(*) as total'))
+            ->groupBy('alamat_penduduk.dusun')
+            ->get();
+        $dusunLabels = ['Dusun 01','Dusun 02','Dusun 03','Dusun 04'];
+        $dusunData   = [];
+        foreach ($dusunLabels as $d) {
+            $found = $pendudukPerDusun->firstWhere('dusun',$d);
+            $dusunData[] = $found ? (int)$found->total : 0;
+        }
+
+        $kajianTerbaru = DB::table('kajian_bulanan')
+            ->orderBy('tanggal','desc')->limit(4)->get();
+        $posyanduBulanIni = DB::table('posyandu')
+            ->whereMonth('tanggal', Carbon::now()->month)
+            ->whereYear('tanggal',  Carbon::now()->year)->count();
+        $petaPublik = DB::table('peta_wilayah')
+            ->select('id','nama_wilayah','jenis_wilayah','latitude','longitude','deskripsi')->get();
+
+        $pkhCount  = DB::table('bansos_penduduk')->where('status_bansos','Aktif')->whereRaw('LOWER(jenis_bansos)=?',['pkh'])->count();
+        $bpntCount = DB::table('bansos_penduduk')->where('status_bansos','Aktif')->whereRaw('LOWER(jenis_bansos)=?',['bpnt'])->count();
+        $bpjsCount = DB::table('bansos_penduduk')->where('status_bansos','Aktif')->whereRaw('LOWER(jenis_bansos)=?',['bpjs'])->count();
+        $kipCount  = DB::table('bansos_penduduk')->where('status_bansos','Aktif')->whereRaw('LOWER(jenis_bansos)=?',['kip'])->count();
+    } catch (\Exception $e) {
+        $totalPenduduk=$totalKK=$totalDusun=$totalBansos=$totalLaki=$totalPerempuan=0;
+        $dusunLabels=['Dusun 01','Dusun 02','Dusun 03','Dusun 04'];
+        $dusunData=[0,0,0,0];
+        $kajianTerbaru=collect();
+        $posyanduBulanIni=0;
+        $petaPublik=collect();
+        $pkhCount=$bpntCount=$bpjsCount=$kipCount=0;
+    }
+    return view('welcome', compact(
+        'totalPenduduk','totalKK','totalDusun','totalBansos',
+        'totalLaki','totalPerempuan','dusunLabels','dusunData',
+        'kajianTerbaru','posyanduBulanIni','petaPublik',
+        'pkhCount','bpntCount','bpjsCount','kipCount'
+    ));
+})->name('welcome');
 
 // ======================
 // AUTHENTICATED ROUTES
@@ -119,6 +168,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/', [Controller::class, 'storeSurat'])->name('surat.store');
         Route::post('/{id}/tandatangan', [Controller::class, 'tandatanganSurat'])->name('surat.tandatangan');
         Route::get('/{id}/pdf', [Controller::class, 'pdfSurat'])->name('surat.pdf');
+        Route::delete('/{id}', [Controller::class, 'destroySurat'])->name('surat.destroy');
+    });
+
+    // PROFIL DESA
+    Route::prefix('profil-desa')->name('profil.desa.')->group(function () {
+        Route::get('/', [Controller::class, 'profilDesa'])->name('edit');
+        Route::post('/', [Controller::class, 'updateProfilDesa'])->name('update');
     });
 });
 //// routes/web.php (di dalam admin group)

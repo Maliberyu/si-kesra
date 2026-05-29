@@ -3,1606 +3,880 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Si-Kesra</title>
+    <title>Si-Kesra — Sistem Informasi Kesejahteraan Desa</title>
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
+                    colors: {
+                        brand: { 50:'#f0fdf4', 100:'#dcfce7', 500:'#22c55e', 700:'#15803d', 800:'#166534', 900:'#14532d' },
+                        accent: { 400:'#fb923c', 500:'#f97316', 600:'#ea580c' }
+                    }
+                }
+            }
+        }
+    </script>
     <style>
-        :root {
-            --sky-blue: #A7C7E7;
-            --pale-cream: #FCF6D9;
-            --warm-orange: #CC6633;
-            --warm-tan: #D4A574;
-            --forest-green: #1A5F3A;
-            --forest-green-dark: #14532D;
-            --soft-cream-alt: #F8F0E8;
+        body { font-family: 'Plus Jakarta Sans', sans-serif; scroll-behavior: smooth; }
+
+        .hero-gradient { background: linear-gradient(135deg, #0f2914 0%, #1a5f3a 50%, #1e7e34 100%); }
+        .glass-card {
+            background: rgba(255,255,255,0.12);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
         }
-
-        .bg-sky-blue { background-color: var(--sky-blue); }
-        .bg-pale-cream { background-color: var(--pale-cream); }
-        .bg-warm-orange { background-color: var(--warm-orange); }
-        .bg-warm-tan { background-color: var(--warm-tan); }
-        .bg-forest-green { background-color: var(--forest-green); }
-        .bg-forest-green-dark { background-color: var(--forest-green-dark); }
-        .bg-soft-cream-alt { background-color: var(--soft-cream-alt); }
-
-        .text-warm-orange { color: var(--warm-orange); }
-        .text-forest-green { color: var(--forest-green); }
-
-        .hover\:bg-warm-orange:hover { background-color: var(--warm-orange); }
-        .hover\:text-warm-orange:hover { color: var(--warm-orange); }
-
-        /* Mobile Menu Toggle */
-        .mobile-menu {
-            max-height: 0;
-            overflow: hidden;
-            transition: max-height 0.3s ease-out;
+        .module-card {
+            transition: transform .2s, box-shadow .2s;
         }
-        .mobile-menu.open {
-            max-height: 500px;
+        .module-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.12);
         }
+        .nav-link { position: relative; }
+        .nav-link::after {
+            content: ''; position: absolute; bottom: -2px; left: 0; width: 0; height: 2px;
+            background: #f97316; transition: width .25s;
+        }
+        .nav-link:hover::after { width: 100%; }
 
-        /* Smooth scroll */
-        html {
-            scroll-behavior: smooth;
+        .counter { display: inline-block; }
+        .badge-public {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 2px 10px; border-radius: 9999px; font-size: .7rem; font-weight: 700; letter-spacing: .05em;
         }
+        .section-title { position: relative; display: inline-block; }
+        .section-title::after {
+            content: ''; position: absolute; bottom: -6px; left: 0; width: 48px; height: 3px;
+            background: #f97316; border-radius: 2px;
+        }
+        /* modal */
+        .pub-modal { display: none; position: fixed; inset: 0; z-index: 9999;
+            background: rgba(0,0,0,.55); align-items: center; justify-content: center; padding: 1rem; }
+        .pub-modal.open { display: flex; }
+        .pub-modal-box {
+            background: #fff; border-radius: 1rem; width: 100%; max-width: 56rem;
+            max-height: 90vh; overflow-y: auto; position: relative; padding: 1.5rem;
+            animation: fadeUp .25s ease;
+        }
+        @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+
+        /* Mobile menu */
+        #mobile-menu { max-height: 0; overflow: hidden; transition: max-height .3s ease; }
+        #mobile-menu.open { max-height: 400px; }
+
+        /* progress bar */
+        .prog-bar { height: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden; }
+        .prog-fill { height: 100%; border-radius: 4px; transition: width 1s ease; }
     </style>
 </head>
-<body class="bg-pale-cream text-gray-800 min-h-screen">
-    
-    <!-- Header / Nav -->
-    <header class="bg-forest-green text-white shadow-lg sticky top-0 z-50">
-        <div class="container mx-auto px-4 py-3">
-            <div class="flex items-center justify-between">
-                <h1 class="text-xl md:text-2xl font-bold">Si-Kesra</h1>
-                
-                <!-- Hamburger Button (Mobile) -->
-                <button id="menuToggle" class="md:hidden text-white focus:outline-none">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-                    </svg>
-                </button>
+<body class="bg-slate-50 text-gray-800 min-h-screen">
 
-                <!-- Desktop Nav -->
-                <nav class="hidden md:flex items-center gap-6 lg:gap-8 text-base lg:text-lg">
-                    <a href="#" class="hover:text-warm-orange transition font-medium">Beranda</a>
-                    <a href="#profil" class="hover:text-warm-orange transition font-medium">Profil Kesra</a>
-                    <a href="#kegiatan" class="hover:text-warm-orange transition font-medium">Kegiatan</a>
-                     <a href="{{ route('login') }}" class="bg-warm-orange hover:opacity-90 px-6 py-2 rounded-lg font-medium transition">Masuk</a>
-                </nav>
-            </div>
-
-            <!-- Mobile Nav Menu -->
-            <nav id="mobileMenu" class="mobile-menu md:hidden">
-                <div class="flex flex-col gap-3 pt-4 pb-2">
-                    <a href="#" class="hover:text-warm-orange transition font-medium py-2">Beranda</a>
-                    <a href="#profil" class="hover:text-warm-orange transition font-medium py-2">Profil Kesra</a>
-                    <a href="#kegiatan" class="hover:text-warm-orange transition font-medium py-2">Kegiatan</a>
-                    <a href="#" class="bg-warm-orange hover:opacity-90 px-6 py-2 rounded-lg font-medium transition text-center">Masuk</a>
+{{-- ═══════════ NAVBAR ═══════════ --}}
+<header class="sticky top-0 z-50 bg-white shadow-sm border-b border-gray-100">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+        <div class="flex items-center justify-between h-16">
+            {{-- Logo --}}
+            <a href="#" class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-lg bg-green-800 flex items-center justify-center shadow">
+                    <i class="fa-solid fa-leaf text-white text-base"></i>
                 </div>
-            </nav>
-        </div>
-    </header>
+                <div>
+                    <span class="font-bold text-green-900 text-base leading-tight block">Si-Kesra</span>
+                    <span class="text-xs text-gray-500 leading-tight block">Kesejahteraan Desa</span>
+                </div>
+            </a>
 
-    <!-- Hero Section -->
-    <section class="bg-gradient-to-b from-sky-blue to-warm-orange text-white py-16 md:py-32 relative overflow-hidden">
-        <div class="absolute inset-0 bg-black opacity-40"></div>
-        <div class="container mx-auto px-4 md:px-6 text-center relative z-10">
-            <h2 class="text-2xl md:text-4xl lg:text-6xl font-bold mb-4 md:mb-6">
-                Selamat Datang di Website Sistem Informasi Kesra
-            </h2>
-            <p class="text-base md:text-xl lg:text-2xl max-w-4xl mx-auto opacity-90">
-                Transparansi informasi pemerintahan desa untuk masyarakat yang lebih sejahtera, lestari, dan harmonis
+            {{-- Desktop nav --}}
+            <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-gray-600">
+                <a href="#statistik" class="nav-link hover:text-green-800 transition">Statistik</a>
+                <a href="#bansos"    class="nav-link hover:text-green-800 transition">Bansos</a>
+                <a href="#kajian"    class="nav-link hover:text-green-800 transition">Kajian</a>
+                <a href="#program"   class="nav-link hover:text-green-800 transition">Program</a>
+                <a href="#peta"      class="nav-link hover:text-green-800 transition">Peta</a>
+            </nav>
+
+            <div class="flex items-center gap-3">
+                <a href="{{ route('login') }}"
+                   class="hidden sm:inline-flex items-center gap-2 bg-green-800 hover:bg-green-900 text-white text-sm font-semibold px-4 py-2 rounded-lg transition shadow-sm">
+                    <i class="fa-solid fa-right-to-bracket text-xs"></i> Masuk
+                </a>
+                {{-- Hamburger --}}
+                <button id="hamburger" onclick="toggleMenu()" class="md:hidden p-2 rounded-lg hover:bg-gray-100 transition">
+                    <i class="fa-solid fa-bars text-gray-700"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- Mobile menu --}}
+    <div id="mobile-menu" class="md:hidden border-t border-gray-100 bg-white">
+        <div class="px-4 py-3 space-y-1">
+            <a href="#statistik" onclick="toggleMenu()" class="block py-2 px-3 rounded-lg hover:bg-gray-50 text-sm font-medium text-gray-700">Statistik</a>
+            <a href="#bansos"    onclick="toggleMenu()" class="block py-2 px-3 rounded-lg hover:bg-gray-50 text-sm font-medium text-gray-700">Bansos</a>
+            <a href="#kajian"    onclick="toggleMenu()" class="block py-2 px-3 rounded-lg hover:bg-gray-50 text-sm font-medium text-gray-700">Kajian</a>
+            <a href="#program"   onclick="toggleMenu()" class="block py-2 px-3 rounded-lg hover:bg-gray-50 text-sm font-medium text-gray-700">Program</a>
+            <a href="#peta"      onclick="toggleMenu()" class="block py-2 px-3 rounded-lg hover:bg-gray-50 text-sm font-medium text-gray-700">Peta Wilayah</a>
+            <a href="{{ route('login') }}"
+               class="block mt-2 py-2 px-3 rounded-lg bg-green-800 text-white text-sm font-semibold text-center">
+                <i class="fa-solid fa-right-to-bracket mr-1"></i> Masuk ke Dashboard
+            </a>
+        </div>
+    </div>
+</header>
+
+{{-- ═══════════ HERO ═══════════ --}}
+<section class="hero-gradient text-white pt-16 pb-24 relative overflow-hidden">
+    {{-- Decorative circles --}}
+    <div class="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-white opacity-5"></div>
+    <div class="absolute bottom-0 -left-10 w-52 h-52 rounded-full bg-orange-400 opacity-10"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
+        <div class="max-w-2xl mb-12">
+            <span class="inline-flex items-center gap-1.5 bg-green-700/60 text-green-200 text-xs font-semibold px-3 py-1.5 rounded-full mb-4 border border-green-600/40">
+                <i class="fa-solid fa-circle text-[6px] text-green-400"></i> Sistem Aktif &amp; Terpercaya
+            </span>
+            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight mb-4">
+                Sistem Informasi<br>Kesejahteraan Desa
+            </h1>
+            <p class="text-green-200 text-base sm:text-lg leading-relaxed max-w-xl">
+                Portal transparansi data pemerintahan desa — penduduk, bantuan sosial, program gizi, dan layanan masyarakat dalam satu platform terpadu.
+            </p>
+            <div class="flex flex-wrap gap-3 mt-6">
+                <a href="#statistik"
+                   class="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm px-5 py-2.5 rounded-lg transition shadow">
+                    <i class="fa-solid fa-chart-bar text-xs"></i> Lihat Statistik
+                </a>
+                <a href="{{ route('login') }}"
+                   class="inline-flex items-center gap-2 border border-white/40 hover:bg-white/10 text-white font-semibold text-sm px-5 py-2.5 rounded-lg transition">
+                    <i class="fa-solid fa-lock text-xs"></i> Login Admin
+                </a>
+            </div>
+        </div>
+
+        {{-- Stat cards --}}
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="glass-card rounded-xl p-4 sm:p-5">
+                <div class="flex items-start justify-between mb-3">
+                    <div class="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
+                        <i class="fa-solid fa-users text-blue-300 text-sm"></i>
+                    </div>
+                    <span class="text-green-300 text-xs font-medium">Jiwa</span>
+                </div>
+                <div class="text-3xl font-extrabold counter" data-target="{{ $totalPenduduk }}">0</div>
+                <div class="text-green-200 text-sm mt-1">Total Penduduk</div>
+            </div>
+            <div class="glass-card rounded-xl p-4 sm:p-5">
+                <div class="flex items-start justify-between mb-3">
+                    <div class="w-10 h-10 rounded-lg bg-orange-500/20 flex items-center justify-center">
+                        <i class="fa-solid fa-house text-orange-300 text-sm"></i>
+                    </div>
+                    <span class="text-green-300 text-xs font-medium">KK</span>
+                </div>
+                <div class="text-3xl font-extrabold counter" data-target="{{ $totalKK }}">0</div>
+                <div class="text-green-200 text-sm mt-1">Kartu Keluarga</div>
+            </div>
+            <div class="glass-card rounded-xl p-4 sm:p-5">
+                <div class="flex items-start justify-between mb-3">
+                    <div class="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center">
+                        <i class="fa-solid fa-map-location-dot text-purple-300 text-sm"></i>
+                    </div>
+                    <span class="text-green-300 text-xs font-medium">Dusun</span>
+                </div>
+                <div class="text-3xl font-extrabold counter" data-target="{{ $totalDusun }}">0</div>
+                <div class="text-green-200 text-sm mt-1">Jumlah Dusun</div>
+            </div>
+            <div class="glass-card rounded-xl p-4 sm:p-5">
+                <div class="flex items-start justify-between mb-3">
+                    <div class="w-10 h-10 rounded-lg bg-rose-500/20 flex items-center justify-center">
+                        <i class="fa-solid fa-hand-holding-heart text-rose-300 text-sm"></i>
+                    </div>
+                    <span class="text-green-300 text-xs font-medium">Penerima</span>
+                </div>
+                <div class="text-3xl font-extrabold counter" data-target="{{ $totalBansos }}">0</div>
+                <div class="text-green-200 text-sm mt-1">Penerima Bansos</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{{-- ═══════════ MODULE CARDS ═══════════ --}}
+<section class="py-16 max-w-7xl mx-auto px-4 sm:px-6">
+    <div class="text-center mb-10">
+        <h2 class="text-2xl sm:text-3xl font-bold text-gray-900">Layanan Informasi Publik</h2>
+        <p class="text-gray-500 mt-2 text-sm sm:text-base">Akses data dan program desa secara transparan tanpa perlu login</p>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-5">
+        @php
+        $modules = [
+            ['icon'=>'fa-chart-pie',        'color'=>'bg-blue-50 text-blue-600',    'label'=>'Statistik',      'sub'=>'Data kependudukan',      'href'=>'#statistik'],
+            ['icon'=>'fa-hand-holding-heart','color'=>'bg-rose-50 text-rose-600',   'label'=>'Bansos',         'sub'=>'Penerima PKH, BPNT, KIP', 'href'=>'#bansos'],
+            ['icon'=>'fa-kaaba',            'color'=>'bg-purple-50 text-purple-600','label'=>'Kajian',         'sub'=>'Jadwal & dokumentasi',    'href'=>'#kajian'],
+            ['icon'=>'fa-bowl-food',        'color'=>'bg-orange-50 text-orange-600','label'=>'Program MBG',    'sub'=>'Makan bergizi gratis',     'href'=>'#program'],
+            ['icon'=>'fa-stethoscope',      'color'=>'bg-teal-50 text-teal-600',    'label'=>'Posyandu',       'sub'=>'Kegiatan bulan ini',       'href'=>'#posyandu'],
+            ['icon'=>'fa-store',            'color'=>'bg-amber-50 text-amber-600',  'label'=>'BUMDes',         'sub'=>'Unit usaha desa',           'href'=>'#program'],
+            ['icon'=>'fa-map-location-dot', 'color'=>'bg-green-50 text-green-700',  'label'=>'Peta Wilayah',   'sub'=>'Koordinat & wilayah',      'href'=>'#peta'],
+            ['icon'=>'fa-envelope-open-text','color'=>'bg-slate-50 text-slate-600', 'label'=>'Surat Menyurat', 'sub'=>'Arsip surat desa',          'href'=> route('login')],
+        ];
+        @endphp
+        @foreach($modules as $m)
+        <a href="{{ $m['href'] }}" class="module-card bg-white rounded-xl border border-gray-100 shadow-sm p-4 sm:p-5 flex flex-col items-center text-center gap-3">
+            <div class="w-12 h-12 rounded-xl {{ $m['color'] }} flex items-center justify-center text-xl shadow-sm">
+                <i class="fa-solid {{ $m['icon'] }}"></i>
+            </div>
+            <div>
+                <div class="font-semibold text-gray-800 text-sm sm:text-base">{{ $m['label'] }}</div>
+                <div class="text-xs text-gray-500 mt-0.5">{{ $m['sub'] }}</div>
+            </div>
+        </a>
+        @endforeach
+    </div>
+</section>
+
+{{-- ═══════════ STATISTIK ═══════════ --}}
+<section id="statistik" class="bg-white py-16 border-t border-gray-100">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+        <div class="mb-10">
+            <h2 class="section-title text-2xl font-bold text-gray-900">Statistik Kependudukan</h2>
+            <p class="text-gray-500 text-sm mt-4">Distribusi penduduk per dusun dan demografi desa</p>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {{-- Bar chart --}}
+            <div class="lg:col-span-2 bg-slate-50 rounded-2xl p-5 sm:p-6 border border-gray-100">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-semibold text-gray-700 text-sm">Penduduk per Dusun</h3>
+                    <span class="text-xs text-gray-400 font-medium">Jiwa</span>
+                </div>
+                <div style="height:240px; position:relative;">
+                    <canvas id="chartDusunPublik"></canvas>
+                </div>
+            </div>
+            {{-- Donut + detail --}}
+            <div class="bg-slate-50 rounded-2xl p-5 sm:p-6 border border-gray-100">
+                <h3 class="font-semibold text-gray-700 text-sm mb-4">Jenis Kelamin</h3>
+                <div style="height:160px; position:relative;" class="mb-4">
+                    <canvas id="chartGenderPublik"></canvas>
+                </div>
+                <div class="space-y-3 mt-2">
+                    <div class="flex items-center justify-between text-sm">
+                        <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-blue-500 inline-block"></span> Laki-laki</span>
+                        <span class="font-bold text-gray-800">{{ number_format($totalLaki) }}</span>
+                    </div>
+                    <div class="flex items-center justify-between text-sm">
+                        <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-pink-400 inline-block"></span> Perempuan</span>
+                        <span class="font-bold text-gray-800">{{ number_format($totalPerempuan) }}</span>
+                    </div>
+                    <div class="border-t border-gray-200 pt-2 flex items-center justify-between text-sm font-semibold">
+                        <span class="text-gray-600">Total</span>
+                        <span class="text-green-700">{{ number_format($totalLaki + $totalPerempuan) }} Jiwa</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{{-- ═══════════ BANSOS ═══════════ --}}
+<section id="bansos" class="py-16 max-w-7xl mx-auto px-4 sm:px-6">
+    <div class="mb-8">
+        <h2 class="section-title text-2xl font-bold text-gray-900">Transparansi Bantuan Sosial</h2>
+        <p class="text-gray-500 text-sm mt-4">Data penerima bantuan sosial aktif tahun {{ date('Y') }}</p>
+    </div>
+
+    {{-- Stats bansos --}}
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+        @php
+        $bansosCards = [
+            ['label'=>'PKH',  'count'=>$pkhCount,  'color'=>'bg-orange-50 border-orange-200 text-orange-700', 'icon'=>'fa-house-chimney-user'],
+            ['label'=>'BPNT', 'count'=>$bpntCount, 'color'=>'bg-emerald-50 border-emerald-200 text-emerald-700','icon'=>'fa-basket-shopping'],
+            ['label'=>'BPJS', 'count'=>$bpjsCount, 'color'=>'bg-sky-50 border-sky-200 text-sky-700',          'icon'=>'fa-notes-medical'],
+            ['label'=>'KIP',  'count'=>$kipCount,  'color'=>'bg-purple-50 border-purple-200 text-purple-700', 'icon'=>'fa-graduation-cap'],
+        ];
+        @endphp
+        @foreach($bansosCards as $bc)
+        <div class="bg-white rounded-xl border {{ $bc['color'] }} p-4 flex items-center gap-3 shadow-sm">
+            <div class="w-9 h-9 rounded-lg {{ $bc['color'] }} flex items-center justify-center text-sm">
+                <i class="fa-solid {{ $bc['icon'] }}"></i>
+            </div>
+            <div>
+                <div class="text-xl font-bold text-gray-800">{{ number_format($bc['count']) }}</div>
+                <div class="text-xs font-semibold {{ $bc['color'] }}">{{ $bc['label'] }}</div>
+            </div>
+        </div>
+        @endforeach
+    </div>
+
+    {{-- Table with live data --}}
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="px-5 py-4 border-b border-gray-100 flex flex-wrap gap-3 items-center justify-between">
+            <h3 class="font-semibold text-gray-700 text-sm">Daftar Penerima Aktif</h3>
+            <div class="flex flex-wrap gap-2">
+                @foreach(['ALL'=>'Semua','PKH'=>'PKH','BPNT'=>'BPNT','BPJS'=>'BPJS','KIP'=>'KIP'] as $key => $label)
+                <button onclick="filterBantuanPub('{{ $key }}')"
+                        class="filter-bansos-btn {{ $key==='ALL'?'bg-green-700 text-white':'bg-gray-100 text-gray-600 hover:bg-gray-200' }} px-3 py-1 rounded-lg text-xs font-semibold transition"
+                        data-key="{{ $key }}">{{ $label }}</button>
+                @endforeach
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-gray-100">
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Nama</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Dusun</th>
+                        <th class="px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Program</th>
+                    </tr>
+                </thead>
+                <tbody id="tabelBansosPublik" class="divide-y divide-gray-50">
+                    <tr><td colspan="3" class="px-4 py-8 text-center text-gray-400">
+                        <i class="fa-solid fa-spinner fa-spin mr-2"></i>Memuat data...
+                    </td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="px-5 py-3 bg-slate-50 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+            <span id="infoBansosPublik">—</span>
+            <button onclick="filterBantuanPub('ALL')"
+                    class="text-green-700 font-semibold hover:underline">Tampilkan Semua</button>
+        </div>
+    </div>
+</section>
+
+{{-- ═══════════ KAJIAN ═══════════ --}}
+<section id="kajian" class="bg-white border-t border-gray-100 py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+        <div class="flex items-end justify-between mb-8 flex-wrap gap-4">
+            <div>
+                <h2 class="section-title text-2xl font-bold text-gray-900">Kajian Terbaru</h2>
+                <p class="text-gray-500 text-sm mt-4">Dokumentasi kegiatan kajian dan pengajian desa</p>
+            </div>
+            <button onclick="openModal('modalKajianPub')"
+                    class="inline-flex items-center gap-2 text-sm font-semibold text-green-700 hover:text-green-900 transition">
+                Lihat semua <i class="fa-solid fa-arrow-right text-xs"></i>
+            </button>
+        </div>
+
+        @if($kajianTerbaru->count() > 0)
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            @foreach($kajianTerbaru as $kj)
+            <div class="bg-slate-50 rounded-xl border border-gray-100 overflow-hidden module-card">
+                @if($kj->dokumentasi_path)
+                <div class="h-36 bg-gray-200 overflow-hidden">
+                    <img src="{{ asset($kj->dokumentasi_path) }}" alt="{{ $kj->tema }}"
+                         class="w-full h-full object-cover">
+                </div>
+                @else
+                <div class="h-36 bg-gradient-to-br from-purple-100 to-purple-50 flex items-center justify-center">
+                    <i class="fa-solid fa-kaaba text-purple-300 text-4xl"></i>
+                </div>
+                @endif
+                <div class="p-4">
+                    <div class="flex items-center gap-1.5 text-xs text-purple-600 font-semibold mb-2">
+                        <i class="fa-regular fa-calendar text-[10px]"></i>
+                        {{ \Carbon\Carbon::parse($kj->tanggal)->format('d M Y') }}
+                    </div>
+                    <div class="font-semibold text-gray-800 text-sm leading-snug mb-1 line-clamp-2">{{ $kj->tema }}</div>
+                    <div class="text-xs text-gray-500">
+                        @if($kj->pemateri)<span><i class="fa-solid fa-user text-[10px] mr-1"></i>{{ $kj->pemateri }}</span>@endif
+                    </div>
+                    @if($kj->lokasi)
+                    <div class="text-xs text-gray-400 mt-1"><i class="fa-solid fa-location-dot text-[10px] mr-1"></i>{{ $kj->lokasi }}</div>
+                    @endif
+                </div>
+            </div>
+            @endforeach
+        </div>
+        @else
+        <div class="text-center py-14 bg-slate-50 rounded-2xl border border-dashed border-gray-200">
+            <i class="fa-solid fa-kaaba text-4xl text-gray-300 mb-3"></i>
+            <p class="text-gray-400 text-sm">Belum ada kajian terdokumentasi</p>
+        </div>
+        @endif
+    </div>
+</section>
+
+{{-- ═══════════ PROGRAM (MBG + POSYANDU) ═══════════ --}}
+<section id="program" class="py-16 max-w-7xl mx-auto px-4 sm:px-6">
+    <div class="mb-8">
+        <h2 class="section-title text-2xl font-bold text-gray-900">Program Desa</h2>
+        <p class="text-gray-500 text-sm mt-4">Monitoring program kesejahteraan masyarakat desa</p>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {{-- Posyandu --}}
+        <div id="posyandu" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <div class="flex items-center gap-3 mb-5">
+                <div class="w-10 h-10 rounded-xl bg-teal-50 flex items-center justify-center">
+                    <i class="fa-solid fa-stethoscope text-teal-600"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-gray-800">Layanan Posyandu</h3>
+                    <p class="text-xs text-gray-500">Kesehatan ibu &amp; anak</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3 mb-4">
+                <div class="bg-teal-50 rounded-xl p-4 text-center">
+                    <div class="text-2xl font-bold text-teal-700">{{ $posyanduBulanIni }}</div>
+                    <div class="text-xs text-teal-600 font-medium mt-1">Kegiatan Bulan Ini</div>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-4 text-center">
+                    <div class="text-2xl font-bold text-gray-700">{{ date('Y') }}</div>
+                    <div class="text-xs text-gray-500 font-medium mt-1">Tahun Aktif</div>
+                </div>
+            </div>
+            <p class="text-xs text-gray-500 leading-relaxed">
+                Posyandu aktif melayani balita, ibu hamil, dan lansia setiap bulan dengan pencatatan sesuai standar Kemenkes RI.
             </p>
         </div>
-    </section>
 
-    <!-- Grid Modul Beranda -->
-    <section class="container mx-auto px-4 md:px-6 py-12 md:py-16">
-        <h2 class="text-2xl md:text-3xl font-bold text-center text-forest-green mb-8 md:mb-12">
-            Informasi Utama Kesra
-        </h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-8">
-
-            <!-- Profil Desa -->
-            <div class="bg-white rounded-xl shadow-lg p-6 md:p-8 hover:shadow-xl transition hover:border-warm-orange border-2 border-transparent">
-                <h3 class="text-xl md:text-2xl font-semibold text-forest-green mb-3 md:mb-4">Profil Kesra</h3>
-                <p class="text-sm md:text-base text-gray-600 mb-4 md:mb-6">Sejarah, visi misi, struktur organisasi, dan aparatur desa.</p>
-                <a href="#profil" class="text-warm-orange font-medium hover:underline">Lihat Selengkapnya →</a>
-            </div>
-
-            <!-- Statistik Kependudukan -->
-            <div class="bg-white rounded-xl shadow-lg p-6 md:p-8 hover:shadow-xl transition hover:border-warm-orange border-2 border-transparent">
-                <h3 class="text-xl md:text-2xl font-semibold text-forest-green mb-3 md:mb-4">Statistik</h3>
-                <p class="text-sm md:text-base text-gray-600 mb-3 md:mb-4">
-                    Jumlah Kartu Keluarga: <strong>1.245 KK</strong><br>
-                    Jumlah Dusun: <strong>4 Dusun</strong>
-                </p>
-                <a href="javascript:void(0)" onclick="openStatistik()" class="text-warm-orange font-medium hover:underline">
-                    Detail Statistik →
-                </a>
-            </div>
-
-            <!-- Peta Wilayah -->
-            <div class="bg-white rounded-xl shadow-lg p-6 md:p-8 hover:shadow-xl transition hover:border-warm-orange border-2 border-transparent">
-                <h3 class="text-xl md:text-2xl font-semibold text-forest-green mb-3 md:mb-4">Peta Wilayah</h3>
-                <p class="text-sm md:text-base text-gray-600 mb-4 md:mb-6">Pemetaan geografis desa, batas wilayah, dan lokasi penting.</p>
-                <a href="#" class="text-warm-orange font-medium hover:underline">Buka Peta →</a>
-            </div>
-
-            <!-- Koperasi / BUMDes -->
-            <div class="bg-white rounded-xl shadow-lg p-6 md:p-8 hover:shadow-xl transition hover:border-warm-orange border-2 border-transparent">
-                <h3 class="text-xl md:text-2xl font-semibold text-forest-green mb-3 md:mb-4">Koperasi & BUMDes</h3>
-                <p class="text-sm md:text-base text-gray-600 mb-4 md:mb-6">Informasi usaha milik desa dan program ekonomi masyarakat.</p>
-                <a href="#" class="text-warm-orange font-medium hover:underline">Lihat Program →</a>
-            </div>
-
-            <!-- Jadwal Kajian Bulanan -->
-            <div class="bg-white rounded-xl shadow-lg p-6 md:p-8 hover:shadow-xl transition hover:border-warm-orange border-2 border-transparent">
-                <h3 class="text-xl md:text-2xl font-semibold text-forest-green mb-3 md:mb-4">Jadwal Kajian Bulanan</h3>
-                <p class="text-sm md:text-base text-gray-600 mb-4 md:mb-6">Agenda kegiatan rutin, musyawarah, dan pengajian desa.</p>
-                <a href="javascript:void(0)" onclick="openKajian()" class="text-warm-orange font-medium hover:underline">
-                    Detail Kajian →
-                </a>
-            </div>
-
-            <!-- Posyandu -->
-            <div class="bg-white rounded-xl shadow-lg p-6 md:p-8 hover:shadow-xl transition hover:border-warm-orange border-2 border-transparent">
-                <h3 class="text-xl md:text-2xl font-semibold text-forest-green mb-3 md:mb-4">Layanan Posyandu</h3>
-                <p class="text-sm md:text-base text-gray-600 mb-4 md:mb-6">Jadwal, data balita, dan kesehatan ibu & anak.</p>
-                <a href="#" class="text-warm-orange font-medium hover:underline">Informasi Posyandu →</a>
-            </div>
-
-            <!-- Penerima PKH/BPNT -->
-            <div class="bg-white rounded-xl shadow-lg p-6 md:p-8 hover:shadow-xl transition hover:border-warm-orange border-2 border-transparent">
-                <h3 class="text-xl md:text-2xl font-semibold text-forest-green mb-3 md:mb-4">Penerima Bantuan Bansos</h3>
-                <p class="text-sm md:text-base text-gray-600 mb-4 md:mb-6">Daftar transparan penerima bantuan sosial dari pemerintah.</p>
-                <a href="javascript:void(0)" onclick="openBantuanModal()" class="text-warm-orange font-medium hover:underline">
-                    Lihat Daftar →
-                </a>
-            </div>
-
-            <!-- Serapan MBG -->
-            <div class="bg-white rounded-xl shadow-lg p-6 md:p-8 hover:shadow-xl transition hover:border-warm-orange border-2 border-transparent">
-                <h3 class="text-xl md:text-2xl font-semibold text-forest-green mb-3 md:mb-4">Program Makan Bergizi Gratis (MBG)</h3>
-                <p class="text-sm md:text-base text-gray-600 mb-4 md:mb-6">Monitoring realisasi dan serapan program gizi nasional di desa.</p>
-                 <a href="javascript:void(0)" onclick="openPersentaseMbg()" class="text-warm-orange font-medium hover:underline">
-                    Lihat Daftar →
-                </a>
-            </div>
-
-        </div>
-    </section>
-
-    <!-- Section Profil Desa -->
-    <section id="profil" class="bg-soft-cream-alt py-12 md:py-16">
-        <div class="container mx-auto px-4 md:px-6">
-            <h2 class="text-2xl md:text-3xl font-bold text-center text-forest-green mb-8 md:mb-12">
-                Profil Kesra
-            </h2>
-            <div class="grid md:grid-cols-2 gap-8 md:gap-12 items-center">
+        {{-- MBG --}}
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <div class="flex items-center gap-3 mb-5">
+                <div class="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center">
+                    <i class="fa-solid fa-bowl-food text-orange-500"></i>
+                </div>
                 <div>
-                    <h3 class="text-xl md:text-2xl font-semibold text-forest-green mb-4 md:mb-6">Visi & Misi Desa</h3>
-                    <p class="text-sm md:text-base text-gray-700 mb-3 md:mb-4">
-                        <strong>Visi:</strong> Terwujudnya Desa yang Mandiri, Sejahtera, dan Berbudaya
-                    </p>
-                    <p class="text-sm md:text-base text-gray-700">
-                        Misi kami meliputi peningkatan kesejahteraan masyarakat, pelestarian budaya lokal, pengelolaan sumber daya alam berkelanjutan, serta transparansi pemerintahan desa.
-                    </p>
-                </div>
-                <div class="flex justify-center">
-                    <div class="w-full h-64 bg-gray-200 rounded-lg flex items-center justify-center">
-                        <span class="text-gray-500">Gambar Desa</span>
-                    </div>
+                    <h3 class="font-bold text-gray-800">Program MBG</h3>
+                    <p class="text-xs text-gray-500">Makan Bergizi Gratis</p>
                 </div>
             </div>
-
-            <div class="mt-12 md:mt-16 grid md:grid-cols-2 gap-8 md:gap-12 items-center">
-                <div class="order-2 md:order-1">
-                    <div class="w-full h-64 bg-gray-200 rounded-lg flex items-center justify-center">
-                        <span class="text-gray-500">Sejarah Desa</span>
-                    </div>
-                </div>
-                <div class="order-1 md:order-2">
-                    <h3 class="text-xl md:text-2xl font-semibold text-forest-green mb-4 md:mb-6">Sejarah Desa</h3>
-                    <p class="text-sm md:text-base text-gray-700">
-                        Desa kami berdiri sejak zaman kolonial dengan tradisi rumah adat dan gotong royong yang kuat. Hingga kini, kami terus melestarikan warisan budaya leluhur sambil menatap masa depan yang lebih modern.
-                    </p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Section Kegiatan Desa -->
-    <section id="kegiatan" class="py-12 md:py-16 bg-pale-cream">
-        <div class="container mx-auto px-4 md:px-6">
-            <h2 class="text-2xl md:text-3xl font-bold text-center text-forest-green mb-8 md:mb-12">
-                Kegiatan Masyarakat Desa
-            </h2>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
-                <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-                    <div class="h-48 bg-gray-200 flex items-center justify-center">
-                        <span class="text-gray-500">Gotong Royong</span>
-                    </div>
-                    <div class="p-4 md:p-6">
-                        <h4 class="text-lg md:text-xl font-semibold text-forest-green mb-2">Gotong Royong & Kerja Bakti</h4>
-                        <p class="text-sm md:text-base text-gray-600">Tradisi membersihkan lingkungan bersama untuk menjaga kebersihan dan kerukunan desa.</p>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-                    <div class="h-48 bg-gray-200 flex items-center justify-center">
-                        <span class="text-gray-500">Musyawarah</span>
-                    </div>
-                    <div class="p-4 md:p-6">
-                        <h4 class="text-lg md:text-xl font-semibold text-forest-green mb-2">Musyawarah & Pertemuan Bulanan</h4>
-                        <p class="text-sm md:text-base text-gray-600">Rapat PKK, karang taruna, dan musyawarah desa untuk membahas pembangunan bersama.</p>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-                    <div class="h-48 bg-gray-200 flex items-center justify-center">
-                        <span class="text-gray-500">Permainan Tradisional</span>
-                    </div>
-                    <div class="p-4 md:p-6">
-                        <h4 class="text-lg md:text-xl font-semibold text-forest-green mb-2">Permainan Tradisional Anak Desa</h4>
-                        <p class="text-sm md:text-base text-gray-600">Melestarikan permainan tradisional agar generasi muda tetap mengenal budaya lokal.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="bg-forest-green-dark text-white py-6 md:py-8 mt-12 md:mt-16">
-        <div class="container mx-auto px-4 md:px-6 text-center">
-            <p class="mb-2 text-sm md:text-base">© 2026 Pemerintah Desa. All rights reserved.</p>
-            <p class="text-xs md:text-sm opacity-80">Membangun Desa yang Hijau, Harmonis, dan Sejahtera Bersama</p>
-        </div>
-    </footer>
-
-    <!-- MODAL STATISTIK -->
-    <div id="modalStatistik" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-4 md:p-6 relative">
-            <button onclick="closeStatistik()" class="absolute top-3 right-3 text-gray-500 hover:text-red-500 text-xl z-10">
-                ✕
+            <button onclick="openModalMbgPub()"
+                    class="w-full mb-4 inline-flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm px-4 py-2.5 rounded-lg transition">
+                <i class="fa-solid fa-chart-line text-xs"></i> Lihat Persentase Serapan
             </button>
-
-            <h3 class="text-xl md:text-2xl font-semibold text-forest-green mb-4">
-                Grafik Statistik Kependudukan
-            </h3>
-
-            <div class="bg-gray-50 p-3 md:p-4 rounded-lg mb-4">
-                <canvas id="statistikChart" height="180"></canvas>
+            @php
+            $mbgKategori = [
+                ['label'=>'SD',         'color'=>'bg-green-500', 'persen'=>0],
+                ['label'=>'SMP',        'color'=>'bg-blue-500',  'persen'=>0],
+                ['label'=>'SMA',        'color'=>'bg-purple-500','persen'=>0],
+                ['label'=>'Balita',     'color'=>'bg-yellow-500','persen'=>0],
+                ['label'=>'Ibu Hamil',  'color'=>'bg-pink-500',  'persen'=>0],
+                ['label'=>'Lansia',     'color'=>'bg-indigo-500','persen'=>0],
+            ];
+            @endphp
+            <div class="space-y-2.5">
+                @foreach($mbgKategori as $mk)
+                <div class="flex items-center gap-3">
+                    <span class="text-xs text-gray-500 w-16 shrink-0">{{ $mk['label'] }}</span>
+                    <div class="prog-bar flex-1">
+                        <div class="prog-fill {{ $mk['color'] }}" style="width:{{ $mk['persen'] }}%"></div>
+                    </div>
+                    <span class="text-xs font-semibold text-gray-700 w-8 text-right">—</span>
+                </div>
+                @endforeach
             </div>
-
-            <div class="mb-3 text-center">
-                <p class="text-xs md:text-sm text-gray-500">Total Penduduk</p>
-                <p id="totalPenduduk" class="text-2xl md:text-3xl font-bold text-forest-green">
-                    0 Jiwa
-                </p>
-            </div>
-
-            <div class="flex flex-wrap gap-2 mb-4 justify-center">
-                <button onclick="loadDusun(1)" class="dusun-btn px-3 py-1.5 rounded-lg bg-warm-orange text-white text-sm">
-                    Dusun 1
-                </button>
-                <button onclick="loadDusun(2)" class="dusun-btn px-3 py-1.5 rounded-lg bg-gray-200 text-gray-700 text-sm">
-                    Dusun 2
-                </button>
-                <button onclick="loadDusun(3)" class="dusun-btn px-3 py-1.5 rounded-lg bg-gray-200 text-gray-700 text-sm">
-                    Dusun 3
-                </button>
-                <button onclick="loadDusun(4)" class="dusun-btn px-3 py-1.5 rounded-lg bg-gray-200 text-gray-700 text-sm">
-                    Dusun 4
-                </button>
-            </div>
+            <p class="text-xs text-gray-400 mt-3">Data serapan diperbarui secara berkala</p>
         </div>
     </div>
+</section>
 
-    <!-- MODAL BANTUAN -->
-    <div id="modalBantuan" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-4 md:p-6 relative">
-            <button onclick="closeBantuan()" class="absolute top-3 right-3 text-gray-500 hover:text-red-500 text-xl z-10">
-                ✕
-            </button>
+{{-- ═══════════ PETA WILAYAH ═══════════ --}}
+<section id="peta" class="bg-white border-t border-gray-100 py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+        <div class="mb-8">
+            <h2 class="section-title text-2xl font-bold text-gray-900">Peta Wilayah Desa</h2>
+            <p class="text-gray-500 text-sm mt-4">Distribusi geografis dusun, posyandu, dan titik penting desa</p>
+        </div>
+        <div class="bg-slate-50 rounded-2xl overflow-hidden border border-gray-100 shadow-sm" style="height:420px;">
+            <div id="mapPublik" style="height:100%; width:100%;"></div>
+        </div>
+        @if($petaPublik->count() > 0)
+        <div class="mt-4 flex flex-wrap gap-2">
+            @php
+            $warnaPeta = ['DUSUN'=>'bg-green-100 text-green-700','POSYANDU'=>'bg-teal-100 text-teal-700','RW'=>'bg-blue-100 text-blue-700','RT'=>'bg-orange-100 text-orange-700','LAINNYA'=>'bg-gray-100 text-gray-600'];
+            $counts = $petaPublik->groupBy('jenis_wilayah');
+            @endphp
+            @foreach($counts as $jenis => $items)
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full {{ $warnaPeta[$jenis] ?? 'bg-gray-100 text-gray-600' }}">
+                {{ $jenis }}: {{ $items->count() }}
+            </span>
+            @endforeach
+        </div>
+        @endif
+    </div>
+</section>
 
-            <h3 class="text-xl md:text-2xl font-semibold text-forest-green mb-4">
-                Daftar Penerima Bantuan Sosial
-            </h3>
-
-            <div class="flex flex-wrap gap-2 mb-4">
-                <button onclick="filterBantuan('ALL')" class="bantuan-btn bg-warm-orange text-white px-3 py-1.5 rounded-lg text-xs md:text-sm">
-                    Semua
-                </button>
-                <button onclick="filterBantuan('PKH')" class="bantuan-btn bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg text-xs md:text-sm">
-                    PKH
-                </button>
-                <button onclick="filterBantuan('BPNT')" class="bantuan-btn bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg text-xs md:text-sm">
-                    BPNT
-                </button>
-                <button onclick="filterBantuan('BPJS')" class="bantuan-btn bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg text-xs md:text-sm">
-                    BPJS
-                </button>
-                <button onclick="filterBantuan('KIP')" class="bantuan-btn bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg text-xs md:text-sm">
-                    KIP
-                </button>
-            </div>
-
-            <div class="overflow-x-auto -mx-4 md:mx-0">
-                <table class="w-full text-xs md:text-sm border-collapse min-w-[500px]">
-                    <thead>
-                        <tr class="bg-green-50 text-gray-700">
-                            <th class="px-2 md:px-4 py-2 text-left">Nama</th>
-                            <th class="px-2 md:px-4 py-2 text-left">Dusun</th>
-                            <th class="px-2 md:px-4 py-2 text-center">Jenis Bantuan</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tabelBantuan" class="text-gray-700">
-                        <!-- diisi JS -->
-                    </tbody>
-                </table>
-            </div>
-       
-            <div class="bg-gray-50 p-3 md:p-4 rounded-lg my-4">
-                <canvas id="grafikBantuanDusun" height="140"></canvas>
-            </div>
-
-            <div class="text-center mb-3">
-                <p class="text-xs md:text-sm text-gray-500">Total Penerima Bantuan</p>
-                <p id="totalBantuan" class="text-2xl md:text-3xl font-bold text-forest-green transition-all">
-                    0 Orang
+{{-- ═══════════ FOOTER ═══════════ --}}
+<footer class="bg-gray-900 text-gray-300">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+            <div>
+                <div class="flex items-center gap-2.5 mb-4">
+                    <div class="w-9 h-9 rounded-lg bg-green-800 flex items-center justify-center">
+                        <i class="fa-solid fa-leaf text-white text-sm"></i>
+                    </div>
+                    <div>
+                        <span class="font-bold text-white text-base">Si-Kesra</span>
+                        <p class="text-xs text-gray-400">Sistem Informasi Kesejahteraan</p>
+                    </div>
+                </div>
+                <p class="text-sm text-gray-400 leading-relaxed">
+                    Portal transparansi pemerintahan desa untuk mewujudkan masyarakat yang sejahtera, harmonis, dan berbudaya.
                 </p>
             </div>
+            <div>
+                <h4 class="text-sm font-semibold text-white mb-3">Layanan Publik</h4>
+                <ul class="space-y-2 text-sm">
+                    <li><a href="#statistik" class="hover:text-white transition">Statistik Kependudukan</a></li>
+                    <li><a href="#bansos"    class="hover:text-white transition">Transparansi Bansos</a></li>
+                    <li><a href="#kajian"    class="hover:text-white transition">Jadwal Kajian</a></li>
+                    <li><a href="#peta"      class="hover:text-white transition">Peta Wilayah</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-sm font-semibold text-white mb-3">Akses Petugas</h4>
+                <ul class="space-y-2 text-sm">
+                    <li><a href="{{ route('login') }}" class="hover:text-white transition">Login Dashboard</a></li>
+                    <li><a href="#" class="hover:text-white transition">Bantuan &amp; Dukungan</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="border-t border-gray-800 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
+            <span>© {{ date('Y') }} Pemerintah Desa. Hak cipta dilindungi.</span>
+            <span>Si-Kesra v2.0 — Powered by Laravel</span>
         </div>
     </div>
+</footer>
 
-   <!-- Modal script Statistik Kependudukan -->
-   <script>
-let chartStatistik = null;
+{{-- ═══════════ MODAL KAJIAN SEMUA ═══════════ --}}
+<div id="modalKajianPub" class="pub-modal">
+    <div class="pub-modal-box">
+        <button onclick="closeModal('modalKajianPub')"
+                class="absolute top-4 right-4 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 transition">
+            <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+        <h3 class="font-bold text-lg text-gray-800 mb-4">Dokumentasi Kajian Bulanan</h3>
+        <div class="flex flex-wrap gap-2 mb-4">
+            @foreach(['semua'=>'Semua','bulan_ini'=>'Bulan Ini','tahun_ini'=>'Tahun Ini'] as $key=>$label)
+            <button onclick="filterKajianPub('{{ $key }}')"
+                    class="filter-kajian-btn {{ $key==='semua'?'bg-green-700 text-white':'bg-gray-100 text-gray-600' }} px-3 py-1 rounded-lg text-xs font-semibold transition"
+                    data-key="{{ $key }}">{{ $label }}</button>
+            @endforeach
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-gray-100">
+            <table class="w-full text-sm">
+                <thead class="bg-slate-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Tema</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Tanggal</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase hidden sm:table-cell">Pemateri</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase hidden md:table-cell">Lokasi</th>
+                        <th class="px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Foto</th>
+                    </tr>
+                </thead>
+                <tbody id="tabelKajianPub" class="divide-y divide-gray-50">
+                    <tr><td colspan="5" class="px-4 py-8 text-center text-gray-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Memuat...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
 
-function openStatistik() {
-    document.getElementById('modalStatistik').classList.remove('hidden');
-    loadDusun(1); // muat Dusun 1 saat pertama kali
-}
+{{-- ═══════════ MODAL MBG ═══════════ --}}
+<div id="modalMbgPub" class="pub-modal">
+    <div class="pub-modal-box" style="max-width:52rem;">
+        <button onclick="closeModal('modalMbgPub')"
+                class="absolute top-4 right-4 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 transition">
+            <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+        <h3 class="font-bold text-lg text-gray-800 mb-1">Persentase Serapan MBG</h3>
+        <p class="text-xs text-gray-500 mb-4">Program Makan Bergizi Gratis — realisasi harian</p>
+        <div class="flex flex-wrap gap-3 mb-4 items-end bg-slate-50 rounded-xl p-3 border border-gray-100">
+            <div>
+                <label class="block text-xs font-medium text-gray-500 mb-1">Dari</label>
+                <input type="date" id="mbgDariPub" class="border border-gray-200 px-3 py-1.5 rounded-lg text-sm focus:ring-2 focus:ring-green-500 focus:outline-none bg-white">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-500 mb-1">Sampai</label>
+                <input type="date" id="mbgSampaiPub" class="border border-gray-200 px-3 py-1.5 rounded-lg text-sm focus:ring-2 focus:ring-green-500 focus:outline-none bg-white">
+            </div>
+            <button onclick="loadMbgPub()"
+                    class="bg-green-700 hover:bg-green-800 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">
+                Tampilkan
+            </button>
+        </div>
+        <div id="ringkasanMbgPub" class="grid grid-cols-4 gap-3 mb-4"></div>
+        <div class="overflow-x-auto rounded-xl border border-gray-100 mb-4">
+            <table class="w-full text-xs">
+                <thead class="bg-slate-50">
+                    <tr>
+                        <th class="px-3 py-2 text-left font-semibold text-gray-500 uppercase">Tanggal</th>
+                        <th class="px-3 py-2 text-center font-semibold text-gray-500 uppercase">SD</th>
+                        <th class="px-3 py-2 text-center font-semibold text-gray-500 uppercase">SMP</th>
+                        <th class="px-3 py-2 text-center font-semibold text-gray-500 uppercase">SMA</th>
+                        <th class="px-3 py-2 text-center font-semibold text-gray-500 uppercase">Bayi</th>
+                        <th class="px-3 py-2 text-center font-semibold text-gray-500 uppercase">Balita</th>
+                        <th class="px-3 py-2 text-center font-semibold text-gray-500 uppercase">Ibu Hamil</th>
+                        <th class="px-3 py-2 text-center font-semibold text-gray-500 uppercase">Lansia</th>
+                    </tr>
+                </thead>
+                <tbody id="tabelMbgPub" class="divide-y divide-gray-50">
+                    <tr><td colspan="8" class="px-4 py-6 text-center text-gray-400">Pilih rentang tanggal lalu klik Tampilkan</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div style="height:280px; position:relative;">
+            <canvas id="chartMbgPub"></canvas>
+        </div>
+    </div>
+</div>
 
-function loadDusun(dusun) {
-    // Update tombol aktif
-    document.querySelectorAll('.dusun-btn').forEach(btn => {
-        btn.classList.remove('bg-warm-orange', 'text-white');
-        btn.classList.add('bg-gray-200', 'text-gray-700');
-    });
-    
-    const clickedBtn = event?.target;
-    if (clickedBtn) {
-        clickedBtn.classList.add('bg-warm-orange', 'text-white');
-        clickedBtn.classList.remove('bg-gray-200', 'text-gray-700');
-    }
+{{-- SCRIPTS --}}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-    // Ambil data dari API
-    const baseUrl = window.location.origin + '/desa/public';
-    fetch(`${baseUrl}/api/statistik-dusun?dusun=${dusun}`)
-        .then(res => res.json())
-        .then(data => {
-            // Update total
-            document.getElementById('totalPenduduk').textContent = 
-                new Intl.NumberFormat('id-ID').format(data.total) + ' Jiwa';
-
-            // Hancurkan chart lama
-            if (chartStatistik) {
-                chartStatistik.destroy();
-            }
-
-            const ctx = document.getElementById('statistikChart').getContext('2d');
-            chartStatistik = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: data.labels,
-                    datasets: [{
-                        label: 'Jumlah Jiwa',
-                        data: data.data,
-                        backgroundColor: [
-                            '#3b82f6', // Laki-laki
-                            '#ec4899', // Perempuan
-                            '#f59e0b', // Balita
-                            '#10b981', // Lansia
-                            '#ef4444', // Janda
-                            '#6366f1', // Duda
-                            '#fb7185', // Ibu Hamil
-                            '#22c55e'  // Ibu Menyusui
-                        ],
-                        borderRadius: 10
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    animation: {
-                        duration: 1200,
-                        easing: 'easeOutQuart'
-                    },
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                label: c => c.raw + ' orang'
-                            }
-                        }
-                    },
-                    scales: {
-                        y: { beginAtZero: true, ticks: { precision: 0 } }
-                    }
-                }
-            });
-        })
-        .catch(err => {
-            console.error('Gagal muat statistik:', err);
-            document.getElementById('totalPenduduk').textContent = 'Gagal memuat data';
-        });
-}
-
-function closeStatistik() {
-    document.getElementById('modalStatistik').classList.add('hidden');
-}
-</script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js  "></script>
-<!-- modal   bantuan  -->
 <script>
-let chartInstance = null;
+const API_BASE = window.location.origin + '/desa/public';
+let chartMbgPubInstance = null;
 
-function loadBantuanData(jenis = 'ALL') {
-    // ✅ BASE URL DINAMIS SESUAI LOKASI SAAT INI
-      const apiBase = window.location.origin + '/desa/public/api/bantuan';
-    const url = apiBase + '?jenis=' + encodeURIComponent(jenis);
+// ── Animated counters ──────────────────────────────────────────────────────
+function animateCounter(el) {
+    const target = parseInt(el.dataset.target, 10) || 0;
+    const duration = 1400;
+    const step = Math.ceil(target / (duration / 16));
+    let current = 0;
+    const timer = setInterval(() => {
+        current = Math.min(current + step, target);
+        el.textContent = new Intl.NumberFormat('id-ID').format(current);
+        if (current >= target) clearInterval(timer);
+    }, 16);
+}
+document.querySelectorAll('.counter[data-target]').forEach(animateCounter);
 
-
-    fetch(url)
-        .then(res => {
-            if (!res.ok) {
-                throw new Error(`HTTP error! status: ${res.status}`);
-            }
-            return res.json();
-        })
-        .then(data => {
-            // === ISI TABEL ===
-            const tbody = document.getElementById('tabelBantuan');
-            if (!tbody) {
-                console.error('Elemen #tabelBantuan tidak ditemukan!');
-                return;
-            }
-            tbody.innerHTML = '';
-
-            if (!data.penerima || data.penerima.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="3" class="text-center py-4 text-gray-500">Tidak ada data</td></tr>`;
-            } else {
-                data.penerima.forEach(item => {
-                    const tr = document.createElement('tr');
-                    tr.className = 'border-b hover:bg-orange-50';
-                    tr.innerHTML = `
-                        <td class="px-4 py-2 font-medium">${item.nama || '-'}</td>
-                        <td class="px-4 py-2">${item.dusun || '-'}</td>
-                        <td class="px-4 py-2 text-center">
-                           <span class="px-2 py-1 rounded-full text-xs font-bold ${
-                            item.jenis === 'PKH'  ? 'bg-orange-100 text-orange-700' :
-                            item.jenis === 'BPNT' ? 'bg-emerald-100 text-emerald-700' :
-                            item.jenis === 'BPJS' ? 'bg-sky-100 text-sky-700' :
-                            item.jenis === 'KIP'  ? 'bg-purple-100 text-purple-700' :
-                            'bg-gray-100 text-gray-700'
-                        }">
-                            ${item.jenis || '-'}
-                        </span>
-
-                        </td>
-                    `;
-                    tbody.appendChild(tr);
-                });
-            }
-
-            // === UPDATE TOTAL ===
-            const totalEl = document.getElementById('totalBantuan');
-            if (totalEl) {
-                totalEl.textContent = new Intl.NumberFormat('id-ID').format(data.total || 0) + ' Orang';
-            }
-
-            // === UPDATE GRAFIK ===
-            const canvas = document.getElementById('grafikBantuanDusun');
-            if (!canvas) {
-                console.warn('Canvas #grafikBantuanDusun tidak ditemukan');
-                return;
-            }
-
-            const ctx = canvas.getContext('2d');
-
-            // Hancurkan chart lama
-            if (chartInstance) {
-                chartInstance.destroy();
-            }
-
-            if (data.grafik && data.grafik.labels && data.grafik.labels.length > 0) {
-                chartInstance = new Chart(ctx, {
-                    type: 'bar',
-                    data: {
-                        labels: data.grafik.labels,
-                        datasets: [{
-                            label: 'Jumlah Penerima',
-                            data: data.grafik.data,
-                            backgroundColor: '#4ade80',
-                            borderColor: '#22c55e',
-                            borderWidth: 1
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { display: false }
-                        },
-                        scales: {
-                            y: {
-                                beginAtZero: true,
-                                ticks: { precision: 0 }
-                            }
-                        }
-                    }
-                });
-            } else {
-                // Tampilkan pesan "tidak ada data"
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.font = '16px sans-serif';
-                ctx.fillStyle = '#9ca3af';
-                ctx.textAlign = 'center';
-                ctx.fillText('Tidak ada data per dusun', canvas.width / 2, canvas.height / 2);
-            }
-        })
-        .catch(err => {
-            console.error('Gagal muat data bantuan:', err);
-            const tbody = document.getElementById('tabelBantuan');
-            if (tbody) {
-                tbody.innerHTML = `<tr><td colspan="3" class="text-center py-4 text-red-500">Gagal memuat data: ${err.message}</td></tr>`;
-            }
-        });
+// ── Mobile menu ─────────────────────────────────────────────────────────────
+function toggleMenu() {
+    document.getElementById('mobile-menu').classList.toggle('open');
 }
 
-// Fungsi filter tombol
-function filterBantuan(jenis) {
-    // Update active button
-    document.querySelectorAll('.bantuan-btn').forEach(btn => {
-        btn.classList.remove('bg-warm-orange', 'text-white');
-        btn.classList.add('bg-gray-200', 'text-gray-700');
-    });
-    
-    // Ambil tombol yang diklik
-    const clickedBtn = event.target;
-    clickedBtn.classList.remove('bg-gray-200', 'text-gray-700');
-    clickedBtn.classList.add('bg-warm-orange', 'text-white');
-
-    loadBantuanData(jenis);
+// ── Modal helpers ───────────────────────────────────────────────────────────
+function openModal(id) {
+    document.getElementById(id).classList.add('open');
+    document.body.style.overflow = 'hidden';
 }
-
-// Saat modal dibuka
-function openBantuanModal() {
-    const modal = document.getElementById('modalBantuan');
-    if (modal) {
-        modal.classList.remove('hidden');
-        loadBantuanData('ALL');
-    }
+function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+    document.body.style.overflow = '';
 }
+document.querySelectorAll('.pub-modal').forEach(m => {
+    m.addEventListener('click', e => { if (e.target === m) closeModal(m.id); });
+});
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.querySelectorAll('.pub-modal.open').forEach(m => closeModal(m.id));
+});
 
-function closeBantuan() {
-    const modal = document.getElementById('modalBantuan');
-    if (modal) {
-        modal.classList.add('hidden');
-    }
-}
+// ── Charts ──────────────────────────────────────────────────────────────────
+Chart.defaults.font.family = 'Plus Jakarta Sans';
+Chart.defaults.color = '#64748b';
 
-// Tutup modal saat klik di luar
-document.addEventListener('DOMContentLoaded', () => {
-    const modal = document.getElementById('modalBantuan');
-    if (modal) {
-        modal.addEventListener('click', function(e) {
-            if (e.target === this) closeBantuan();
-        });
+const dusunLabels = @json($dusunLabels);
+const dusunData   = @json($dusunData);
+
+new Chart(document.getElementById('chartDusunPublik'), {
+    type: 'bar',
+    data: {
+        labels: dusunLabels,
+        datasets: [{ label: 'Penduduk', data: dusunData,
+            backgroundColor: ['#3b82f6','#10b981','#f59e0b','#8b5cf6'],
+            borderRadius: 8, borderSkipped: false
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false },
+            tooltip: { callbacks: { label: c => c.raw.toLocaleString('id-ID') + ' jiwa' } }
+        },
+        scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' },
+            ticks: { callback: v => v.toLocaleString('id-ID') } }, x: { grid: { display: false } }
+        }
     }
 });
-</script>
-<!-- Modal script Kajian Bulanan -->
-<script>
-function loadKajianData(filter = 'semua') {
-    const apiBase = window.location.origin + '/desa/public/api/kajian';
-    const url = apiBase + '?filter=' + encodeURIComponent(filter);
 
-    fetch(url)
-        .then(res => {
-            if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-            return res.json();
-        })
-        .then(data => {
-            const tbody = document.getElementById('tabelKajian');
-            if (!tbody) {
-                console.error('Elemen #tabelKajian tidak ditemukan!');
-                return;
-            }
-            tbody.innerHTML = '';
-
-            if (!data.kajian || data.kajian.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-3 text-center text-gray-500">Tidak ada data kajian.</td></tr>`;
-            } else {
-                data.kajian.forEach(item => {
-                    const tr = document.createElement('tr');
-                    tr.className = 'border-b hover:bg-purple-50';
-                    tr.innerHTML = `
-                        <td class="px-4 py-3">${item.tema || '-'}</td>
-                        <td class="px-4 py-3">${item.tanggal || '-'}</td>
-                        <td class="px-4 py-3">${item.pemateri || '-'}</td>
-                        <td class="px-4 py-3">${item.lokasi || '-'}</td>
-                        <td class="px-4 py-3 text-center">
-                           ${item.dokumentasi_path 
-                                ? `<img src="${item.dokumentasi_path}" 
-                                    alt="Poto kajian" 
-                                    class="w-12 h-12 object-cover rounded border border-orange-300 shadow-sm cursor-pointer inline-block"
-                                    onclick="window.open('${item.dokumentasi_path}', '_blank')"
-                                    loading="lazy">` 
-                                : '<span class="text-gray-400">-</span>'}
-                        </td>
-                    `;
-                    tbody.appendChild(tr);
-                });
-            }
-
-            const totalEl = document.getElementById('totalKajian');
-            if (totalEl) {
-                totalEl.textContent = `${data.total || 0} Kajian`;
-            }
-        })
-        .catch(err => {
-            console.error('Gagal muat data kajian:', err);
-            const tbody = document.getElementById('tabelKajian');
-            if (tbody) {
-                tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-3 text-center text-red-500">Gagal memuat: ${err.message}</td></tr>`;
-            }
-        });
-}
-
-// Fungsi filter tombol
-function filterKajian(filter) {
-    // Update active button
-    document.querySelectorAll('.kajian-btn').forEach(btn => {
-        btn.classList.remove('bg-warm-orange', 'text-white');
-        btn.classList.add('bg-purple-100', 'text-purple-700');
-    });
-    
-    // Ambil tombol yang diklik
-    const clickedBtn = event.target;
-    clickedBtn.classList.remove('bg-purple-100', 'text-purple-700');
-    clickedBtn.classList.add('bg-warm-orange', 'text-white');
-
-    loadKajianData(filter);
-}
-
-// Saat modal dibuka
-function openKajian() {
-    const modal = document.getElementById('modalKajian');
-    if (modal) {
-        modal.classList.remove('hidden');
-        loadKajianData('semua');
-    }
-}
-
-function closeKajian() {
-    const modal = document.getElementById('modalKajian');
-    if (modal) {
-        modal.classList.add('hidden');
-    }
-}
-
-// Tutup modal saat klik di luar
-document.addEventListener('DOMContentLoaded', () => {
-    const modal = document.getElementById('modalKajian');
-    if (modal) {
-        modal.addEventListener('click', function(e) {
-            if (e.target === this) closeKajian();
-        });
+new Chart(document.getElementById('chartGenderPublik'), {
+    type: 'doughnut',
+    data: {
+        labels: ['Laki-laki','Perempuan'],
+        datasets: [{ data: [{{ $totalLaki }},{{ $totalPerempuan }}],
+            backgroundColor: ['#3b82f6','#f472b6'],
+            borderWidth: 0, hoverOffset: 4
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false, cutout: '70%',
+        plugins: { legend: { display: false },
+            tooltip: { callbacks: { label: c => c.raw.toLocaleString('id-ID') + ' jiwa' } }
+        }
     }
 });
-</script>
 
-<!-- model persentasi mbg -->
- // ========================================
-    // JAVASCRIPT
-    // ========================================
-    <script>
-    console.log('🚀 Script loaded!');
+// ── Peta publik ─────────────────────────────────────────────────────────────
+const petaData = @json($petaPublik);
+if (petaData.length > 0) {
+    const coords = petaData.filter(w => w.latitude && w.longitude);
+    const center = coords.length > 0 ? [coords[0].latitude, coords[0].longitude] : [-7.0, 110.4];
+    const mapP = L.map('mapPublik', { scrollWheelZoom: false }).setView(center, 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors', maxZoom: 18
+    }).addTo(mapP);
+    const colors = {DUSUN:'#16a34a',POSYANDU:'#0891b2',RW:'#7c3aed',RT:'#ea580c',LAINNYA:'#64748b'};
+    coords.forEach(w => {
+        const color = colors[w.jenis_wilayah] || colors.LAINNYA;
+        const marker = L.circleMarker([w.latitude, w.longitude], {
+            radius: 8, color: '#fff', weight: 2, fillColor: color, fillOpacity: 0.85
+        }).addTo(mapP);
+        marker.bindPopup(`<strong>${w.nama_wilayah}</strong><br><span style="color:${color}">${w.jenis_wilayah}</span>${w.deskripsi ? '<br><span style="color:#64748b;font-size:.8em">'+w.deskripsi+'</span>' : ''}`);
+    });
+} else {
+    document.getElementById('mapPublik').innerHTML = '<div class="flex items-center justify-center h-full text-gray-400"><div class="text-center"><i class="fa-solid fa-map text-5xl mb-3 opacity-30"></i><br>Belum ada data peta wilayah</div></div>';
+}
 
-    let chartMbg = null; // Variable untuk menyimpan instance chart
-
-    // ========================================
-    // TEST DUMMY DATA
-    // ========================================
-
-    function testDummyData() {
-        console.log('🧪 Loading dummy data...');
-        
-        // Buka modal dulu
-        openPersentaseMbg();
-        
-        // Dummy data dengan 10 hari
-        const dummyData = {
-            agregat: {
-                sd: 96,
-                smp: 94,
-                sma: 91,
-                bayi: 98
-            },
-            data: [
-                {
-                    tanggal: '06 Jan 2026',
-                    sd: 95,
-                    smp: 92,
-                    sma: 88,
-                    bayi: 97,
-                    balita: 96,
-                    ibu_hamil: 99,
-                    lansia: 94
-                },
-                {
-                    tanggal: '07 Jan 2026',
-                    sd: 96,
-                    smp: 93,
-                    sma: 90,
-                    bayi: 98,
-                    balita: 97,
-                    ibu_hamil: 100,
-                    lansia: 95
-                },
-                {
-                    tanggal: '08 Jan 2026',
-                    sd: 94,
-                    smp: 91,
-                    sma: 87,
-                    bayi: 96,
-                    balita: 95,
-                    ibu_hamil: 98,
-                    lansia: 93
-                },
-                {
-                    tanggal: '09 Jan 2026',
-                    sd: 97,
-                    smp: 95,
-                    sma: 92,
-                    bayi: 99,
-                    balita: 98,
-                    ibu_hamil: 100,
-                    lansia: 96
-                },
-                {
-                    tanggal: '10 Jan 2026',
-                    sd: 98,
-                    smp: 96,
-                    sma: 93,
-                    bayi: 100,
-                    balita: 99,
-                    ibu_hamil: 100,
-                    lansia: 97
-                },
-                {
-                    tanggal: '11 Jan 2026',
-                    sd: 95,
-                    smp: 94,
-                    sma: 89,
-                    bayi: 97,
-                    balita: 96,
-                    ibu_hamil: 99,
-                    lansia: 95
-                },
-                {
-                    tanggal: '12 Jan 2026',
-                    sd: 96,
-                    smp: 92,
-                    sma: 91,
-                    bayi: 98,
-                    balita: 97,
-                    ibu_hamil: 100,
-                    lansia: 94
-                },
-                {
-                    tanggal: '13 Jan 2026',
-                    sd: 97,
-                    smp: 95,
-                    sma: 90,
-                    bayi: 99,
-                    balita: 98,
-                    ibu_hamil: 100,
-                    lansia: 96
-                },
-                {
-                    tanggal: '14 Jan 2026',
-                    sd: 99,
-                    smp: 96,
-                    sma: 92,
-                    bayi: 100,
-                    balita: 99,
-                    ibu_hamil: 100,
-                    lansia: 97
-                },
-                {
-                    tanggal: '15 Jan 2026',
-                    sd: 99,
-                    smp: 95,
-                    sma: 0,
-                    bayi: 100,
-                    balita: 100,
-                    ibu_hamil: 100,
-                    lansia: 100
-                }
-            ]
-        };
-        
-        // Render semua
-        setTimeout(() => {
-            renderRingkasan(dummyData.agregat);
-            renderTabel(dummyData.data);
-            renderGrafik(dummyData.data);
-            renderTotalAgregat(dummyData.agregat);
-            console.log('✅ Dummy data loaded!');
-        }, 500);
-    }
-
-    // ========================================
-    // MODAL MBG - OPEN/CLOSE
-    // ========================================
-
-    function openPersentaseMbg() {
-        console.log('📂 Opening MBG Modal...');
-        
-        const modal = document.getElementById('modalPersentaseMbg');
-        if (!modal) {
-            console.error('❌ Modal tidak ditemukan!');
-            alert('Error: Modal tidak ditemukan!');
+// ── Bansos table ─────────────────────────────────────────────────────────────
+let currentFilterBansos = 'ALL';
+function filterBantuanPub(jenis) {
+    currentFilterBansos = jenis;
+    document.querySelectorAll('.filter-bansos-btn').forEach(btn => {
+        const active = btn.dataset.key === jenis;
+        btn.classList.toggle('bg-green-700', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('bg-gray-100', !active);
+        btn.classList.toggle('text-gray-600', !active);
+    });
+    const url = `${API_BASE}/api/bantuan?jenis=${encodeURIComponent(jenis)}`;
+    fetch(url).then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(data => {
+        const tbody = document.getElementById('tabelBansosPublik');
+        const info  = document.getElementById('infoBansosPublik');
+        if (!data.penerima || data.penerima.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="3" class="px-4 py-8 text-center text-gray-400">Tidak ada data</td></tr>`;
+            info.textContent = '0 penerima';
             return;
         }
-
-        // Tampilkan modal
-        modal.style.display = 'flex';
-        console.log('✅ Modal displayed');
-        
-        // Set default tanggal
-        setDefaultDates();
-        
-        // Reset tabel dan grafik
-        resetTabelMbg();
-    }
-
-    function closePersentaseMbg() {
-        console.log('🔒 Closing modal...');
-        
-        const modal = document.getElementById('modalPersentaseMbg');
-        if (modal) {
-            modal.style.display = 'none';
-            console.log('✅ Modal closed');
-        }
-        
-        // Hancurkan chart saat modal ditutup
-        if (chartMbg) {
-            chartMbg.destroy();
-            chartMbg = null;
-        }
-    }
-
-    // ========================================
-    // SET DEFAULT DATES
-    // ========================================
-
-    function setDefaultDates() {
-        const today = new Date();
-        const lastMonth = new Date();
-        lastMonth.setMonth(today.getMonth() - 1);
-        
-        const dariInput = document.getElementById('filterDariMbg');
-        const sampaiInput = document.getElementById('filterSampaiMbg');
-        
-        if (dariInput) {
-            dariInput.valueAsDate = lastMonth;
-            console.log('📅 Dari:', dariInput.value);
-        }
-        
-        if (sampaiInput) {
-            sampaiInput.valueAsDate = today;
-            console.log('📅 Sampai:', sampaiInput.value);
-        }
-    }
-
-    // ========================================
-    // RESET TABEL & GRAFIK
-    // ========================================
-
-    function resetTabelMbg() {
-        const tbody = document.getElementById('tabelPersentaseMbg');
-        if (tbody) {
-            tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500 border">Klik "Tampilkan Data" untuk memuat informasi</td></tr>';
-        }
-        
-        const ringkasan = document.getElementById('ringkasanPersentase');
-        if (ringkasan) {
-            ringkasan.innerHTML = '<div class="col-span-4 text-center text-gray-500 py-8">Pilih rentang tanggal dan klik "Tampilkan Data"</div>';
-        }
-        
-        // Reset grafik
-        if (chartMbg) {
-            chartMbg.destroy();
-            chartMbg = null;
-        }
-    }
-
-    // ========================================
-    // LOAD DATA
-    // ========================================
-
-    function loadPersentaseMbg() {
-        console.log('📊 Loading data...');
-        
-        const dariInput = document.getElementById('filterDariMbg');
-        const sampaiInput = document.getElementById('filterSampaiMbg');
-        
-        const dari = dariInput?.value;
-        const sampai = sampaiInput?.value;
-        
-        if (!dari || !sampai) {
-            alert('⚠️ Pilih rentang tanggal!');
-            return;
-        }
-        
-        if (new Date(dari) > new Date(sampai)) {
-            alert('⚠️ Tanggal "Dari" tidak boleh lebih besar dari "Sampai"!');
-            return;
-        }
-
-        showLoadingMbg();
-
-        // URL API
-        const baseUrl = window.location.origin + '/desa/public';
-        const url = `${baseUrl}/api/serapan-mbg/persentase?dari=${dari}&sampai=${sampai}`;
-        
-        console.log('🌐 Fetching:', url);
-        
-        fetch(url)
-            .then(res => {
-                console.log('📡 Status:', res.status);
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                return res.json();
-            })
-            .then(data => {
-                console.log('✅ Data:', data);
-                renderRingkasan(data.agregat);
-                renderTabel(data.data);
-                renderGrafik(data.data); // Tambahan: render grafik
-                renderTotalAgregat(data.agregat);
-            })
-            .catch(err => {
-                console.error('❌ Error:', err);
-                showErrorMbg(err.message);
-            });
-    }
-
-    // ========================================
-    // RENDER FUNCTIONS
-    // ========================================
-
-    function showLoadingMbg() {
-        const tbody = document.getElementById('tabelPersentaseMbg');
-        if (tbody) {
-            tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-blue-500 border">⏳ Memuat data...</td></tr>';
-        }
-    }
-
-    function showErrorMbg(message) {
-        const tbody = document.getElementById('tabelPersentaseMbg');
-        if (tbody) {
-            tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-red-500 border">❌ Gagal: ${message}</td></tr>`;
-        }
-    }
-
-    function renderRingkasan(agregat) {
-        const ringkasan = document.getElementById('ringkasanPersentase');
-        if (!ringkasan) return;
-        
-        ringkasan.innerHTML = `
-            <div class="bg-green-50 p-4 rounded-lg text-center shadow border-2 border-green-200">
-                <div class="text-3xl font-bold text-green-700">${agregat.sd || 0}%</div>
-                <div class="text-sm text-gray-600 mt-1">SD</div>
-            </div>
-            <div class="bg-blue-50 p-4 rounded-lg text-center shadow border-2 border-blue-200">
-                <div class="text-3xl font-bold text-blue-700">${agregat.smp || 0}%</div>
-                <div class="text-sm text-gray-600 mt-1">SMP</div>
-            </div>
-            <div class="bg-purple-50 p-4 rounded-lg text-center shadow border-2 border-purple-200">
-                <div class="text-3xl font-bold text-purple-700">${agregat.sma || 0}%</div>
-                <div class="text-sm text-gray-600 mt-1">SMA</div>
-            </div>
-            <div class="bg-orange-50 p-4 rounded-lg text-center shadow border-2 border-orange-200">
-                <div class="text-3xl font-bold text-orange-700">${agregat.bayi || 0}%</div>
-                <div class="text-sm text-gray-600 mt-1">Bayi</div>
-            </div>
-        `;
-    }
-
-    function renderTabel(data) {
-        const tbody = document.getElementById('tabelPersentaseMbg');
-        if (!tbody) return;
-        
-        if (!data || data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500 border">📭 Tidak ada data</td></tr>';
-            return;
-        }
-        
-        tbody.innerHTML = data.map(row => `
-            <tr class="hover:bg-green-50 transition">
-                <td class="px-4 py-3 font-medium border">${row.tanggal || '-'}</td>
-                <td class="px-4 py-3 text-center border ${getColorClass(row.sd || 0)}">${row.sd || 0}%</td>
-                <td class="px-4 py-3 text-center border ${getColorClass(row.smp || 0)}">${row.smp || 0}%</td>
-                <td class="px-4 py-3 text-center border ${getColorClass(row.sma || 0)}">${row.sma || 0}%</td>
-                <td class="px-4 py-3 text-center border ${getColorClass(row.bayi || 0)}">${row.bayi || 0}%</td>
-                <td class="px-4 py-3 text-center border ${getColorClass(row.balita || 0)}">${row.balita || 0}%</td>
-                <td class="px-4 py-3 text-center border ${getColorClass(row.ibu_hamil || 0)}">${row.ibu_hamil || 0}%</td>
-                <td class="px-4 py-3 text-center border ${getColorClass(row.lansia || 0)}">${row.lansia || 0}%</td>
+        const badgeColor = {PKH:'bg-orange-100 text-orange-700',BPNT:'bg-emerald-100 text-emerald-700',BPJS:'bg-sky-100 text-sky-700',KIP:'bg-purple-100 text-purple-700'};
+        tbody.innerHTML = data.penerima.map(item => `
+            <tr class="hover:bg-slate-50">
+                <td class="px-4 py-3 font-medium text-gray-800">${item.nama||'-'}</td>
+                <td class="px-4 py-3 text-gray-500">${item.dusun||'-'}</td>
+                <td class="px-4 py-3 text-center">
+                    <span class="badge-public ${badgeColor[item.jenis]||'bg-gray-100 text-gray-700'}">${item.jenis||'-'}</span>
+                </td>
             </tr>
         `).join('');
-    }
+        info.textContent = `Total: ${(data.total||0).toLocaleString('id-ID')} penerima`;
+    })
+    .catch(() => {
+        document.getElementById('tabelBansosPublik').innerHTML = `<tr><td colspan="3" class="px-4 py-8 text-center text-red-400">Gagal memuat data</td></tr>`;
+    });
+}
+filterBantuanPub('ALL');
 
-    // ========================================
-    // RENDER GRAFIK CHART.JS
-    // ========================================
-
-    function renderGrafik(data) {
-        const canvas = document.getElementById('grafikMbg');
-        if (!canvas) {
-            console.error('❌ Canvas tidak ditemukan!');
+// ── Kajian modal ─────────────────────────────────────────────────────────────
+function filterKajianPub(filter) {
+    document.querySelectorAll('.filter-kajian-btn').forEach(btn => {
+        const active = btn.dataset.key === filter;
+        btn.classList.toggle('bg-green-700', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('bg-gray-100', !active);
+        btn.classList.toggle('text-gray-600', !active);
+    });
+    fetch(`${API_BASE}/api/kajian?filter=${filter}`)
+    .then(r => r.json()).then(data => {
+        const tbody = document.getElementById('tabelKajianPub');
+        if (!data.kajian || data.kajian.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-gray-400">Tidak ada data</td></tr>`;
             return;
         }
+        tbody.innerHTML = data.kajian.map(item => `
+            <tr class="hover:bg-slate-50">
+                <td class="px-4 py-3 font-medium text-gray-800">${item.tema||'-'}</td>
+                <td class="px-4 py-3 text-gray-500 whitespace-nowrap">${item.tanggal||'-'}</td>
+                <td class="px-4 py-3 text-gray-500 hidden sm:table-cell">${item.pemateri||'-'}</td>
+                <td class="px-4 py-3 text-gray-500 hidden md:table-cell">${item.lokasi||'-'}</td>
+                <td class="px-4 py-3 text-center">
+                    ${item.dokumentasi_path
+                        ? `<img src="${item.dokumentasi_path}" class="w-10 h-10 object-cover rounded-lg border border-gray-200 inline-block cursor-pointer shadow-sm" onclick="window.open('${item.dokumentasi_path}','_blank')">`
+                        : '<span class="text-gray-300">—</span>'}
+                </td>
+            </tr>
+        `).join('');
+    });
+}
 
-        const ctx = canvas.getContext('2d');
-        
-        // Hancurkan chart lama jika ada
-        if (chartMbg) {
-            chartMbg.destroy();
-            chartMbg = null;
-        }
+// ── MBG modal ─────────────────────────────────────────────────────────────────
+function openModalMbgPub() {
+    openModal('modalMbgPub');
+    const today = new Date();
+    const last  = new Date(); last.setMonth(today.getMonth() - 1);
+    const fmt = d => d.toISOString().split('T')[0];
+    document.getElementById('mbgDariPub').value   = fmt(last);
+    document.getElementById('mbgSampaiPub').value = fmt(today);
+}
 
-        if (!data || data.length === 0) {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.font = '16px sans-serif';
-            ctx.fillStyle = '#9ca3af';
-            ctx.textAlign = 'center';
-            ctx.fillText('Tidak ada data untuk ditampilkan', canvas.width / 2, canvas.height / 2);
-            console.warn('⚠️ Tidak ada data untuk grafik');
-            return;
-        }
+function loadMbgPub() {
+    const dari   = document.getElementById('mbgDariPub').value;
+    const sampai = document.getElementById('mbgSampaiPub').value;
+    if (!dari || !sampai) return alert('Pilih rentang tanggal!');
+    if (new Date(dari) > new Date(sampai)) return alert('Tanggal dari tidak boleh lebih besar dari sampai!');
 
-        console.log('📈 Membuat grafik dengan', data.length, 'data points');
+    const tbody = document.getElementById('tabelMbgPub');
+    tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-6 text-center text-gray-400"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Memuat...</td></tr>`;
 
-        // Siapkan data untuk chart
-        const labels = data.map(row => row.tanggal);
-        
-        const datasets = [
-            {
-                label: 'SD',
-                data: data.map(row => row.sd || 0),
-                borderColor: '#22c55e',
-                backgroundColor: 'rgba(34, 197, 94, 0.2)',
-                borderWidth: 3,
-                tension: 0.4,
-                fill: true,
-                pointRadius: 5,
-                pointHoverRadius: 7,
-                pointBackgroundColor: '#22c55e',
-                pointBorderColor: '#fff',
-                pointBorderWidth: 2
-            },
-            {
-                label: 'SMP',
-                data: data.map(row => row.smp || 0),
-                borderColor: '#3b82f6',
-                backgroundColor: 'rgba(59, 130, 246, 0.2)',
-                borderWidth: 3,
-                tension: 0.4,
-                fill: true,
-                pointRadius: 5,
-                pointHoverRadius: 7,
-                pointBackgroundColor: '#3b82f6',
-                pointBorderColor: '#fff',
-                pointBorderWidth: 2
-            },
-            {
-                label: 'SMA',
-                data: data.map(row => row.sma || 0),
-                borderColor: '#a855f7',
-                backgroundColor: 'rgba(168, 85, 247, 0.2)',
-                borderWidth: 3,
-                tension: 0.4,
-                fill: true,
-                pointRadius: 5,
-                pointHoverRadius: 7,
-                pointBackgroundColor: '#a855f7',
-                pointBorderColor: '#fff',
-                pointBorderWidth: 2
-            },
-            {
-                label: 'Bayi',
-                data: data.map(row => row.bayi || 0),
-                borderColor: '#f97316',
-                backgroundColor: 'rgba(249, 115, 22, 0.2)',
-                borderWidth: 3,
-                tension: 0.4,
-                fill: true,
-                pointRadius: 5,
-                pointHoverRadius: 7,
-                pointBackgroundColor: '#f97316',
-                pointBorderColor: '#fff',
-                pointBorderWidth: 2
-            },
-            {
-                label: 'Balita',
-                data: data.map(row => row.balita || 0),
-                borderColor: '#eab308',
-                backgroundColor: 'rgba(234, 179, 8, 0.2)',
-                borderWidth: 3,
-                tension: 0.4,
-                fill: true,
-                pointRadius: 5,
-                pointHoverRadius: 7,
-                pointBackgroundColor: '#eab308',
-                pointBorderColor: '#fff',
-                pointBorderWidth: 2
-            },
-            {
-                label: 'Ibu Hamil',
-                data: data.map(row => row.ibu_hamil || 0),
-                borderColor: '#ec4899',
-                backgroundColor: 'rgba(236, 72, 153, 0.2)',
-                borderWidth: 3,
-                tension: 0.4,
-                fill: true,
-                pointRadius: 5,
-                pointHoverRadius: 7,
-                pointBackgroundColor: '#ec4899',
-                pointBorderColor: '#fff',
-                pointBorderWidth: 2
-            },
-            {
-                label: 'Lansia',
-                data: data.map(row => row.lansia || 0),
-                borderColor: '#6366f1',
-                backgroundColor: 'rgba(99, 102, 241, 0.2)',
-                borderWidth: 3,
-                tension: 0.4,
-                fill: true,
-                pointRadius: 5,
-                pointHoverRadius: 7,
-                pointBackgroundColor: '#6366f1',
-                pointBorderColor: '#fff',
-                pointBorderWidth: 2
-            }
-        ];
+    fetch(`${API_BASE}/api/serapan-mbg/persentase?dari=${dari}&sampai=${sampai}`)
+    .then(r => r.json()).then(data => {
+        // Ringkasan cards
+        const agg = data.agregat || {};
+        const ringkEl = document.getElementById('ringkasanMbgPub');
+        ringkEl.innerHTML = [
+            ['SD',agg.sd||0,'#22c55e'],['SMP',agg.smp||0,'#3b82f6'],
+            ['SMA',agg.sma||0,'#a855f7'],['Bayi',agg.bayi||0,'#f97316']
+        ].map(([l,v,c]) => `
+            <div class="rounded-xl p-3 text-center border border-gray-100 bg-slate-50">
+                <div class="text-2xl font-bold" style="color:${c}">${v}%</div>
+                <div class="text-xs text-gray-500 mt-0.5">${l}</div>
+            </div>
+        `).join('');
 
-        // Buat chart baru
-        chartMbg = new Chart(ctx, {
+        // Table
+        const rows = data.data || [];
+        const getCC = p => p>=95?'text-green-700 font-bold bg-green-50':p>=80?'text-yellow-700 font-bold bg-yellow-50':'text-red-700 font-bold bg-red-50';
+        tbody.innerHTML = rows.length === 0
+            ? `<tr><td colspan="8" class="px-4 py-6 text-center text-gray-400">Tidak ada data pada rentang ini</td></tr>`
+            : rows.map(row => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-3 py-2 font-medium whitespace-nowrap">${row.tanggal||'-'}</td>
+                    ${['sd','smp','sma','bayi','balita','ibu_hamil','lansia'].map(k =>
+                        `<td class="px-3 py-2 text-center rounded ${getCC(row[k]||0)}">${row[k]||0}%</td>`
+                    ).join('')}
+                </tr>
+            `).join('');
+
+        // Chart
+        if (chartMbgPubInstance) { chartMbgPubInstance.destroy(); chartMbgPubInstance = null; }
+        const labels = rows.map(r => r.tanggal);
+        const ds = [
+            {label:'SD',   data:rows.map(r=>r.sd||0),   borderColor:'#22c55e', backgroundColor:'rgba(34,197,94,.1)'},
+            {label:'SMP',  data:rows.map(r=>r.smp||0),  borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,.1)'},
+            {label:'SMA',  data:rows.map(r=>r.sma||0),  borderColor:'#a855f7', backgroundColor:'rgba(168,85,247,.1)'},
+            {label:'Bayi', data:rows.map(r=>r.bayi||0), borderColor:'#f97316', backgroundColor:'rgba(249,115,22,.1)'},
+        ].map(d => ({...d, tension:.4, borderWidth:2, pointRadius:3, fill:true}));
+
+        chartMbgPubInstance = new Chart(document.getElementById('chartMbgPub'), {
             type: 'line',
-            data: {
-                labels: labels,
-                datasets: datasets
-            },
+            data: { labels, datasets: ds },
             options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        display: true,
-                        position: 'bottom',
-                        labels: {
-                            usePointStyle: true,
-                            padding: 15,
-                            font: { 
-                                size: 12,
-                                weight: 'bold'
-                            },
-                            boxWidth: 15,
-                            boxHeight: 15
-                        }
-                    },
-                    tooltip: {
-                        mode: 'index',
-                        intersect: false,
-                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
-                        padding: 12,
-                        titleFont: { size: 14, weight: 'bold' },
-                        bodyFont: { size: 13 },
-                        callbacks: {
-                            label: function(context) {
-                                return context.dataset.label + ': ' + context.parsed.y + '%';
-                            }
-                        }
-                    },
-                    title: {
-                        display: false
-                    }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        max: 100,
-                        grid: {
-                            color: 'rgba(0, 0, 0, 0.05)',
-                            drawBorder: true
-                        },
-                        ticks: {
-                            callback: function(value) {
-                                return value + '%';
-                            },
-                            font: { size: 12 },
-                            stepSize: 10
-                        },
-                        title: {
-                            display: true,
-                            text: 'Persentase Serapan (%)',
-                            font: { size: 13, weight: 'bold' },
-                            padding: 10
-                        }
-                    },
-                    x: {
-                        grid: {
-                            color: 'rgba(0, 0, 0, 0.05)',
-                            drawBorder: true
-                        },
-                        ticks: {
-                            font: { size: 11 },
-                            maxRotation: 45,
-                            minRotation: 0
-                        },
-                        title: {
-                            display: true,
-                            text: 'Tanggal',
-                            font: { size: 13, weight: 'bold' },
-                            padding: 10
-                        }
-                    }
-                },
-                interaction: {
-                    mode: 'nearest',
-                    axis: 'x',
-                    intersect: false
-                },
-                animation: {
-                    duration: 1500,
-                    easing: 'easeInOutQuart'
-                }
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { position:'bottom', labels: { usePointStyle: true, padding:12 } } },
+                scales: { y: { min:0, max:100, grid:{ color:'#f1f5f9' },
+                    ticks: { callback: v => v+'%' } }, x: { grid: { display: false } } }
             }
         });
-
-        console.log('✅ Grafik berhasil dibuat dengan', chartMbg.data.datasets.length, 'datasets');
-    }
-
-    function renderTotalAgregat(agregat) {
-        const totalEl = document.getElementById('totalAgregat');
-        if (!totalEl) return;
-        
-        totalEl.innerHTML = `
-            <p class="text-sm text-gray-600 mb-3"> Total Agregat Periode:</p>
-            <div class="flex flex-wrap gap-4 justify-center text-sm font-semibold">
-                <span>SD: <span class="text-green-700 text-lg">${agregat.sd || 0}%</span></span>
-                <span>SMP: <span class="text-blue-700 text-lg">${agregat.smp || 0}%</span></span>
-                <span>SMA: <span class="text-purple-700 text-lg">${agregat.sma || 0}%</span></span>
-                <span>Bayi: <span class="text-orange-700 text-lg">${agregat.bayi || 0}%</span></span>
-            </div>
-        `;
-    }
-
-    function getColorClass(persen) {
-        const p = parseFloat(persen) || 0;
-        if (p >= 95) return 'text-green-700 font-bold bg-green-100';
-        if (p >= 80) return 'text-yellow-700 font-bold bg-yellow-100';
-        return 'text-red-700 font-bold bg-red-100';
-    }
-
-    // ========================================
-    // EVENT LISTENERS
-    // ========================================
-
-    // Tutup dengan klik di luar
-    document.addEventListener('click', function(e) {
-        const modal = document.getElementById('modalPersentaseMbg');
-        if (modal && modal.style.display === 'flex') {
-            if (e.target === modal) {
-                closePersentaseMbg();
-            }
-        }
+    })
+    .catch(() => {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-6 text-center text-red-400">Gagal memuat data</td></tr>`;
     });
-
-    // Tutup dengan ESC
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-            const modal = document.getElementById('modalPersentaseMbg');
-            if (modal && modal.style.display === 'flex') {
-                closePersentaseMbg();
-            }
-        }
-    });
-
-    // Log saat halaman dimuat
-    document.addEventListener('DOMContentLoaded', function() {
-        console.log('✅ DOM Ready');
-        const modal = document.getElementById('modalPersentaseMbg');
-        console.log('Modal found:', modal ? '✅ YES' : '❌ NO');
-    });
-    </script>
-
-
+}
+</script>
 </body>
 </html>
-
-  <div id="modalPersentaseMbg"
-         style="display: none;"
-         class="fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
-
-        <div class="bg-white rounded-xl shadow-xl w-full max-w-4xl p-6 relative animate-fade-in max-h-[90vh] overflow-y-auto m-4">
-            <!-- Close Button -->
-            <button onclick="closePersentaseMbg()"
-                    class="absolute top-3 right-3 text-gray-500 hover:text-red-500 text-2xl font-bold">
-                ✕
-            </button>
-
-            <h3 class="text-2xl font-semibold text-green-800 mb-4">
-                 Persentase Realisasi Serapan MBG
-            </h3>
-
-            <!-- Filter Tanggal -->
-            <div class="flex flex-wrap gap-3 mb-4 items-end">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Dari Tanggal</label>
-                    <input type="date" id="filterDariMbg" 
-                           class="border border-gray-300 px-3 py-2 rounded focus:ring-2 focus:ring-green-500">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Sampai Tanggal</label>
-                    <input type="date" id="filterSampaiMbg" 
-                           class="border border-gray-300 px-3 py-2 rounded focus:ring-2 focus:ring-green-500">
-                </div>
-                <button onclick="loadPersentaseMbg()" 
-                        class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition">
-                    Tampilkan Data
-                </button>
-            </div>
-
-            <!-- Ringkasan Persentase -->
-            <div >
-                
-                    Pilih rentang tanggal dan klik "Tampilkan Data"
-                
-            </div>
-
-            <!-- Tabel Detail -->
-            <div class="overflow-x-auto rounded-lg shadow-lg">
-                <table class="w-full text-sm border-collapse">
-                    <thead style="background: linear-gradient(135deg, #1e7e34 0%, #2d6a3f 100%);" class="text-white">
-                        <tr>
-                            <th class="px-4 py-3 text-left border-r border-white/20 font-bold">Tanggal</th>
-                            <th class="px-4 py-3 text-center border-r border-white/20 font-bold">SD</th>
-                            <th class="px-4 py-3 text-center border-r border-white/20 font-bold">SMP</th>
-                            <th class="px-4 py-3 text-center border-r border-white/20 font-bold">SMA</th>
-                            <th class="px-4 py-3 text-center border-r border-white/20 font-bold">Bayi</th>
-                            <th class="px-4 py-3 text-center border-r border-white/20 font-bold">Balita</th>
-                            <th class="px-4 py-3 text-center border-r border-white/20 font-bold">Ibu Hamil</th>
-                            <th class="px-4 py-3 text-center font-bold">Lansia</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tabelPersentaseMbg" class="text-gray-700 bg-white">
-                        <tr>
-                            <td colspan="8" class="px-4 py-8 text-center text-gray-500">
-                                Klik "Tampilkan Data" untuk memuat informasi
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Grafik Visualisasi -->
-            <div class="mt-6 bg-gray-50 p-4 rounded-lg border-2 border-gray-200">
-                <h4 class="text-lg font-semibold text-gray-700 mb-4 text-center">
-                    Grafik Persentase Serapan MBG
-                </h4>
-                <div style="height: 400px; position: relative;">
-                    <canvas id="grafikMbg"></canvas>
-                </div>
-            </div>
-
-            <!-- Total Agregat -->
-            <div id="totalAgregat" class="mt-6 pt-4 border-t border-gray-200 text-center">
-                <!-- Diisi via JS -->
-            </div>
-        </div>
-    </div>
-
-<!-- MODAL STATISTIK -->
-<div id="modalStatistik" 
-     class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
-
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl p-6 relative animate-fade-in">
-        <button onclick="closeStatistik()"
-                class="absolute top-3 right-3 text-gray-500 hover:text-red-500 text-xl">
-            ✕
-        </button>
-
-        <h3 class="text-2xl font-semibold text-forest-green mb-4">
-            Grafik Statistik Kependudukan
-        </h3>
-
-        <!-- Grafik -->
-        <div class="bg-gray-50 p-4 rounded-lg mb-4">
-            <canvas id="statistikChart" height="140"></canvas>
-        </div>
-       <!-- TOTAL PENDUDUK -->
-        <div class="mb-3 text-center">
-            <p class="text-sm text-gray-500">Total Penduduk</p>
-            <p id="totalPenduduk" class="text-3xl font-bold text-forest-green">
-                0 Jiwa
-            </p>
-        </div>
-
-
-        <!-- MENU DUSUN -->
-            <div class="flex flex-wrap gap-2 mb-4">
-                <button onclick="loadDusun(1)" 
-                    class="dusun-btn px-3 py-1 rounded-lg bg-warm-orange text-white text-sm">
-                    Dusun 1
-                </button>
-                <button onclick="loadDusun(2)" 
-                    class="dusun-btn px-3 py-1 rounded-lg bg-gray-200 text-gray-700 text-sm">
-                    Dusun 2
-                </button>
-                <button onclick="loadDusun(3)" 
-                    class="dusun-btn px-3 py-1 rounded-lg bg-gray-200 text-gray-700 text-sm">
-                    Dusun 3
-                </button>
-                <button onclick="loadDusun(4)" 
-                    class="dusun-btn px-3 py-1 rounded-lg bg-gray-200 text-gray-700 text-sm">
-                    Dusun 4
-                </button>
-            </div>
-            
-
-
-    </div>
-</div>
-
-<!-- MODAL BANTUAN PKH & BPNT -->
-<div id="modalBantuan"
-     class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
-
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-3xl p-6 relative animate-fade-in">
-        <!-- Close -->
-        <button onclick="closeBantuan()"
-                class="absolute top-3 right-3 text-gray-500 hover:text-red-500 text-xl">
-            ✕
-        </button>
-
-        <h3 class="text-2xl font-semibold text-forest-green mb-4">
-            Daftar Penerima Bantuan Sosial
-        </h3>
-
-        <!-- Filter -->
-        <div class="flex flex-wrap gap-2 mb-4 items-center">
-            <button onclick="filterBantuan('ALL')" 
-                class="bantuan-btn bg-gray-200 text-gray-700 px-3 py-1 rounded-lg text-sm">
-                Semua
-            </button>
-
-            <button onclick="filterBantuan('PKH')" 
-                class="bantuan-btn bg-orange-200 text-orange-700 px-3 py-1 rounded-lg text-sm">
-                PKH
-            </button>
-
-            <button onclick="filterBantuan('BPNT')" 
-                class="bantuan-btn bg-emerald-200 text-emerald-700 px-3 py-1 rounded-lg text-sm">
-                BPNT
-            </button>
-
-            <button onclick="filterBantuan('BPJS')" 
-                class="bantuan-btn bg-sky-200 text-sky-700 px-3 py-1 rounded-lg text-sm">
-                BPJS
-            </button>
-
-            <button onclick="filterBantuan('KIP')" 
-                class="bantuan-btn bg-purple-200 text-purple-700 px-3 py-1 rounded-lg text-sm">
-                KIP
-            </button>
-        </div>
-
-        <!-- TABEL -->
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm border-collapse">
-                <thead>
-                    <tr class="bg-green-50 text-gray-700">
-                        <th class="px-4 py-2 text-left">Nama</th>
-                        <th class="px-4 py-2 text-left">Dusun</th>
-                        <th class="px-4 py-2 text-center">Jenis Bantuan</th>
-                    </tr>
-                </thead>
-                <tbody id="tabelBantuan" class="text-gray-700">
-                    <!-- diisi JS -->
-                </tbody>
-            </table>
-        </div>
-       
-        <div class="bg-gray-50 p-4 rounded-lg mb-4">
-                <canvas id="grafikBantuanDusun" height="120"></canvas>
-            </div>
-             <!-- TOTAL PENERIMA -->
-            <div class="text-center mb-3">
-                <p class="text-sm text-gray-500">Total Penerima Bantuan</p>
-                <p id="totalBantuan"
-                class="text-3xl font-bold text-forest-green transition-all">
-                    1204 Orang
-                </p>
-            </div>
-
-    </div>
-</div>
-<!-- MODAL DOKUMENTASI KAJIAN -->
-<div id="modalKajian"
-     class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
-
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-4xl p-6 relative animate-fade-in">
-        <!-- Close Button -->
-        <button onclick="closeKajian()"
-                class="absolute top-3 right-3 text-gray-500 hover:text-red-500 text-xl font-bold">
-            ✕
-        </button>
-
-        <h3 class="text-2xl font-semibold text-forest-green mb-4">
-            Dokumentasi Kajian Bulanan
-        </h3>
-
-        <!-- Filter Buttons -->
-        <div class="flex flex-wrap gap-2 mb-4 items-center">
-            <span class="text-sm text-gray-600">Tampilkan:</span>
-            <button onclick="filterKajian('semua')" 
-                class="kajian-btn bg-gray-200 text-gray-700 px-3 py-1 rounded-lg text-sm font-medium">
-                Semua
-            </button>
-            <button onclick="filterKajian('bulan_ini')" 
-                class="kajian-btn bg-orange-200 text-orange-700 px-3 py-1 rounded-lg text-sm font-medium">
-                Bulan Ini
-            </button>
-            <button onclick="filterKajian('tahun_ini')" 
-                class="kajian-btn bg-orange-300 text-orange-900 px-3 py-1 rounded-lg text-sm font-medium">
-                Tahun Ini
-            </button>
-        </div>
-
-        <!-- TABEL DOKUMENTASI KAJIAN -->
-        <div class="overflow-x-auto mb-4">
-            <table class="w-full text-sm border-collapse">
-                <thead>
-                    <tr class="bg-forest-green text-white">
-                        <th class="px-4 py-2 text-left">Tema</th>
-                        <th class="px-4 py-2 text-left">Tanggal</th>
-                        <th class="px-4 py-2 text-left">Pemateri</th>
-                        <th class="px-4 py-2 text-left">Lokasi</th>
-                        <th class="px-4 py-2 text-center">Dokumentasi</th>
-                    </tr>
-                </thead>
-                <tbody id="tabelKajian" class="text-gray-700">
-                    <!-- Diisi via JS -->
-                </tbody>
-            </table>
-        </div>
-
-        <!-- TOTAL KAJIAN -->
-        <div class="text-center mt-4 pt-4 border-t border-gray-200">
-            <p class="text-sm text-gray-500">Total Kegiatan Kajian Terdokumentasi</p>
-            <p id="totalKajian"
-               class="text-3xl font-bold text-forest-green transition-all">
-                0 Kajian
-            </p>
-        </div>
-    </div>
-</div>
-<!-- MODAL PERSENTASE SERAPAN MBG -->
-<!-- MODAL PERSENTASE SERAPAN MBG -->

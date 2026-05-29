@@ -1,73 +1,23 @@
-{{-- resources/views/surat/surat-tugas.blade.php --}}
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <style>
-        body { font-family: Arial, sans-serif; font-size: 12pt; }
-        .kop {
-            text-align: center;
-            margin-bottom: 24px;
-        }
-        .kop h1 {
-            font-size: 16pt;
-            font-weight: bold;
-            margin: 0;
-        }
-        .kop h2 {
-            font-size: 14pt;
-            font-weight: bold;
-            margin: 4px 0;
-        }
-        .garis-ganda {
-            border-top: 3px double #000;
-            height: 4px;
-            margin: 6px auto;
-            width: 80%;
-        }
-        .nomor-surat { text-align: right; margin-bottom: 16px; }
-        .judul-surat {
-            text-align: center;
-            font-weight: bold;
-            margin: 16px 0;
-            text-transform: uppercase;
-        }
-        .isi-surat { margin: 16px 0; line-height: 1.6; }
-        .ttd {
-            float: right;
-            margin-top: 48px;
-            text-align: center;
-        }
-        .clear { clear: both; }
-    </style>
-</head>
-<body>
+@extends('surat._layout')
 
-    <!-- KOP SURAT RESMI DESA SIRNARAJA -->
-    <div class="kop">
-        <h1>PEMERINTAH DESA SIRNARAJA</h1>
-        <h2>KECAMATAN CIGALONTANG, KABUPATEN TASIKMALAYA</h2>
-        <div class="garis-ganda"></div>
-    </div>
+@section('judul-naskah')SURAT TUGAS@endsection
+@section('nomor-naskah')Nomor {{ $surat->nomor_surat }}@endsection
 
-    <div class="nomor-surat">Nomor: {{ $surat->nomor_surat }}</div>
-
-    <div class="judul-surat">SURAT TUGAS</div>
-
-    <div class="isi-surat">
-        {!! nl2br(e($surat->isi_ringkas)) !!}
-    </div>
-
-    <div class="ttd">
-        Tasikmalaya, {{ \Carbon\Carbon::parse($surat->tanggal_surat)->locale('id')->isoFormat('D MMMM Y') }}<br>
-        @if($surat->dariUser)
-            {{ $surat->dariUser->jabatan ?? 'Kepala Desa' }}<br><br><br><br>
-            <u>{{ $surat->dariUser->name }}</u>
-        @else
-            Kepala Desa<br><br><br><br>
-            <u>............................</u>
-        @endif
-    </div>
-    <div class="clear"></div>
-</body>
-</html>
+@section('isi')
+<p><strong>Dasar</strong> &nbsp;&nbsp; : {{ $surat->perihal }}</p>
+<br>
+<p>MEMERINTAHKAN:</p>
+<br>
+<p>Kepada :</p>
+<table class="tabel-data">
+    <tr><td class="td-label">Nama</td><td class="td-titik">:</td><td>{{ $surat->kepada_eksternal ?? '..............................' }}</td></tr>
+    @if($surat->alamat_tujuan)
+    <tr><td>Alamat</td><td>:</td><td>{{ $surat->alamat_tujuan }}</td></tr>
+    @endif
+</table>
+<br>
+<p>Untuk :</p>
+<div style="margin-left: 1cm;">{!! nl2br(e($surat->isi_ringkas)) !!}</div>
+<br>
+<p>Demikian surat tugas ini dibuat untuk dilaksanakan dengan penuh tanggung jawab.</p>
+@endsection

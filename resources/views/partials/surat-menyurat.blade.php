@@ -13,6 +13,18 @@
     </button>
   </div>
 
+  {{-- Flash messages --}}
+  @if(session('success'))
+  <div class="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700 flex items-center gap-2">
+    <i class="fas fa-check-circle"></i> {{ session('success') }}
+  </div>
+  @endif
+  @if(session('error'))
+  <div class="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700 flex items-center gap-2">
+    <i class="fas fa-exclamation-circle"></i> {{ session('error') }}
+  </div>
+  @endif
+
   {{-- Tab Pills --}}
   <div class="flex gap-2 mb-5 bg-slate-100 p-1 rounded-xl w-fit">
     <button id="tabBtnDaftar" onclick="showSuratTab('daftar')"
@@ -82,7 +94,7 @@
               <td>
                 <div class="font-mono text-xs font-semibold text-slate-700">{{ $s->nomor_surat ?? '-' }}</div>
               </td>
-              <td class="text-sm">{{ $s->jenis_naskah ?? '-' }}</td>
+              <td class="text-sm">{{ $s->jenisNaskah?->nama ?? '-' }}</td>
               <td>
                 <div class="text-sm text-slate-800 max-w-xs truncate">{{ $s->perihal }}</div>
                 @if($s->kepada_eksternal)
@@ -158,78 +170,102 @@
         <h3 class="font-semibold text-slate-800">Form Pembuatan Naskah Dinas</h3>
         <p class="text-xs text-slate-500 mt-0.5">Berdasarkan Permendagri No. 1 Tahun 2023 tentang Tata Naskah Dinas di Lingkungan Pemerintah Daerah</p>
       </div>
+      {{-- Validation errors --}}
+      @if($errors->any())
+      <div class="mx-6 mt-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
+        <i class="fas fa-exclamation-circle mr-1"></i>
+        <strong>Gagal menyimpan:</strong>
+        <ul class="mt-1 list-disc list-inside">
+          @foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach
+        </ul>
+      </div>
+      @endif
+
       <form action="{{ route('surat.store') }}" method="POST" class="p-6">
         @csrf
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-          {{-- Jenis Naskah --}}
+          {{-- Jenis Naskah — dinamis dari DB, dikelompokkan per kategori --}}
           <div>
             <label class="sk-label">Jenis Naskah Dinas <span class="text-red-500">*</span></label>
-            <select name="jenis_naskah_id" required class="sk-input">
+            <select name="jenis_naskah_id" required
+                    class="sk-input @error('jenis_naskah_id') border-red-400 @enderror">
               <option value="">— Pilih Jenis —</option>
-              <optgroup label="Naskah Dinas Arahan">
-                <option value="1">Peraturan Desa</option>
-                <option value="2">Keputusan Kepala Desa</option>
-                <option value="3">Instruksi</option>
-              </optgroup>
-              <optgroup label="Naskah Dinas Korespondensi Intern">
-                <option value="4">Nota Dinas</option>
-                <option value="5">Memo</option>
-              </optgroup>
-              <optgroup label="Naskah Dinas Korespondensi Ekstern">
-                <option value="6">Surat Dinas</option>
-                <option value="7">Surat Undangan</option>
-              </optgroup>
-              <optgroup label="Naskah Dinas Khusus">
-                <option value="8">Surat Keterangan</option>
-                <option value="9">Surat Tugas</option>
-                <option value="10">Surat Pengantar</option>
-                <option value="11">Surat Pernyataan</option>
-                <option value="12">Surat Rekomendasi</option>
-              </optgroup>
-              <optgroup label="Naskah Dinas Lainnya">
-                <option value="13">Berita Acara</option>
-                <option value="14">Pengumuman</option>
-                <option value="15">Laporan</option>
-                <option value="16">Notulen</option>
-                <option value="17">Daftar Hadir</option>
-              </optgroup>
-              @foreach($jenisNaskahList ?? [] as $j)
-                <option value="{{ $j->id }}">{{ $j->nama }}</option>
+              @php
+                $labelKategori = [
+                  'arahan'                => 'Naskah Dinas Arahan',
+                  'penugasan'             => 'Naskah Dinas Penugasan',
+                  'korespondensi_internal'=> 'Korespondensi Internal',
+                  'korespondensi_eksternal'=>'Korespondensi Eksternal',
+                  'korespondensi'         => 'Korespondensi',
+                  'khusus'                => 'Naskah Dinas Khusus',
+                ];
+                $grouped = ($jenisNaskahList ?? collect())->groupBy('kategori');
+              @endphp
+              @foreach($labelKategori as $kat => $label)
+                @if($grouped->has($kat))
+                <optgroup label="{{ $label }}">
+                  @foreach($grouped[$kat] as $j)
+                    <option value="{{ $j->id }}"
+                      {{ old('jenis_naskah_id') == $j->id ? 'selected' : '' }}>
+                      [{{ $j->kode }}] {{ $j->nama }}
+                    </option>
+                  @endforeach
+                </optgroup>
+                @endif
               @endforeach
             </select>
+            @error('jenis_naskah_id')
+              <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
+            @enderror
           </div>
 
           {{-- Tanggal --}}
+          {{-- Tanggal --}}
           <div>
             <label class="sk-label">Tanggal Surat <span class="text-red-500">*</span></label>
-            <input type="date" name="tanggal_surat" value="{{ now()->format('Y-m-d') }}"
-                   required class="sk-input">
+            <input type="date" name="tanggal_surat"
+                   value="{{ old('tanggal_surat', now()->format('Y-m-d')) }}"
+                   required class="sk-input @error('tanggal_surat') border-red-400 @enderror">
+            @error('tanggal_surat')<p class="text-xs text-red-500 mt-1">{{ $message }}</p>@enderror
           </div>
 
           {{-- Perihal --}}
           <div class="md:col-span-2">
-            <label class="sk-label">Perihal <span class="text-red-500">*</span></label>
+            <label class="sk-label">Perihal / Hal <span class="text-red-500">*</span></label>
             <input type="text" name="perihal" required
-                   placeholder="Singkat, padat, dan jelas" class="sk-input">
-            <p class="text-xs text-slate-400 mt-1">Contoh: Undangan Rapat Koordinasi Pembangunan Desa Tahun 2025</p>
+                   value="{{ old('perihal') }}"
+                   placeholder="Singkat, padat, dan jelas"
+                   class="sk-input @error('perihal') border-red-400 @enderror">
+            @error('perihal')<p class="text-xs text-red-500 mt-1">{{ $message }}</p>@enderror
           </div>
 
           {{-- Kepada --}}
           <div>
             <label class="sk-label">Kepada (Yth.)</label>
             <input type="text" name="kepada_eksternal"
+                   value="{{ old('kepada_eksternal') }}"
                    placeholder="Nama jabatan/instansi penerima" class="sk-input">
+            <p class="text-xs text-slate-400 mt-1">Contoh: Kepala Dinas Pemberdayaan Masyarakat</p>
+          </div>
+
+          {{-- Alamat Tujuan --}}
+          <div>
+            <label class="sk-label">Alamat / Kota Tujuan</label>
+            <input type="text" name="alamat_tujuan"
+                   value="{{ old('alamat_tujuan') }}"
+                   placeholder="Contoh: Malang / Tempat" class="sk-input">
+            <p class="text-xs text-slate-400 mt-1">Baris "di ..." setelah Yth.</p>
           </div>
 
           {{-- Klasifikasi Keamanan --}}
           <div>
             <label class="sk-label">Klasifikasi Keamanan</label>
             <select name="klasifikasi_keamanan" class="sk-input">
-              <option value="biasa">Biasa (B) — umum, tidak perlu perlindungan khusus</option>
-              <option value="terbatas">Terbatas (T) — terbatas untuk pejabat tertentu</option>
-              <option value="rahasia">Rahasia (R) — hanya untuk pejabat berwenang</option>
-              <option value="sangat_rahasia">Sangat Rahasia (SR) — keamanan negara/desa</option>
+              <option value="biasa"   {{ old('klasifikasi_keamanan','biasa')=='biasa'   ? 'selected':'' }}>Biasa (B) — umum/terbuka</option>
+              <option value="terbatas" {{ old('klasifikasi_keamanan')=='terbatas' ? 'selected':'' }}>Terbatas (T) — pejabat tertentu</option>
+              <option value="rahasia"  {{ old('klasifikasi_keamanan')=='rahasia'  ? 'selected':'' }}>Rahasia (R) — berwenang saja</option>
+              <option value="sangat_rahasia" {{ old('klasifikasi_keamanan')=='sangat_rahasia' ? 'selected':'' }}>Sangat Rahasia (SR)</option>
             </select>
           </div>
 
@@ -237,10 +273,10 @@
           <div>
             <label class="sk-label">Sifat Kecepatan</label>
             <select name="sifat_kecepatan" class="sk-input">
-              <option value="biasa">Biasa</option>
-              <option value="segera">Segera</option>
-              <option value="sangat_segera">Sangat Segera</option>
-              <option value="kilat">Kilat</option>
+              <option value="biasa"         {{ old('sifat_kecepatan','biasa')=='biasa'         ? 'selected':'' }}>Biasa</option>
+              <option value="segera"        {{ old('sifat_kecepatan')=='segera'        ? 'selected':'' }}>Segera</option>
+              <option value="sangat_segera" {{ old('sifat_kecepatan')=='sangat_segera' ? 'selected':'' }}>Sangat Segera</option>
+              <option value="kilat"         {{ old('sifat_kecepatan')=='kilat'         ? 'selected':'' }}>Kilat</option>
             </select>
           </div>
 
@@ -248,29 +284,60 @@
           <div>
             <label class="sk-label">Lampiran</label>
             <input type="text" name="lampiran"
+                   value="{{ old('lampiran') }}"
                    placeholder="Contoh: 1 (satu) berkas" class="sk-input">
           </div>
 
-          {{-- Isi Ringkas --}}
+          {{-- Isi Surat --}}
           <div class="md:col-span-2">
-            <label class="sk-label">Isi Surat / Ringkasan <span class="text-red-500">*</span></label>
-            <textarea name="isi_ringkas" rows="6" required
-                      placeholder="Tuliskan isi surat dengan jelas dan sistematis..."
-                      class="sk-input resize-none"></textarea>
+            <label class="sk-label">Isi Surat <span class="text-red-500">*</span></label>
+            <textarea name="isi_ringkas" rows="8" required
+                      placeholder="Tuliskan isi surat dengan jelas dan sistematis."
+                      class="sk-input resize-y @error('isi_ringkas') border-red-400 @enderror">{{ old('isi_ringkas') }}</textarea>
+            @error('isi_ringkas')<p class="text-xs text-red-500 mt-1">{{ $message }}</p>@enderror
           </div>
 
-          {{-- Pejabat Penandatangan --}}
+          {{-- Separator TTD --}}
+          <div class="md:col-span-2">
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider border-t pt-3">
+              Pejabat Penandatangan — Permendagri Psl. 44
+            </p>
+          </div>
+
           <div>
-            <label class="sk-label">Pejabat Penandatangan</label>
+            <label class="sk-label">Nama Lengkap Penandatangan</label>
             <input type="text" name="nama_penandatangan"
-                   placeholder="Nama Kepala Desa" class="sk-input">
+                   value="{{ old('nama_penandatangan') }}"
+                   placeholder="Nama pejabat" class="sk-input">
           </div>
 
-          {{-- Jabatan Penandatangan --}}
           <div>
             <label class="sk-label">Jabatan Penandatangan</label>
             <input type="text" name="jabatan_penandatangan"
-                   placeholder="Kepala Desa [Nama Desa]" class="sk-input">
+                   value="{{ old('jabatan_penandatangan') }}"
+                   placeholder="Kepala Desa Bangunrejo" class="sk-input">
+          </div>
+
+          <div>
+            <label class="sk-label">Pangkat / Golongan</label>
+            <input type="text" name="pangkat_penandatangan"
+                   value="{{ old('pangkat_penandatangan') }}"
+                   placeholder="Contoh: Penata Muda, III/a" class="sk-input">
+          </div>
+
+          <div>
+            <label class="sk-label">NIP (jika ada)</label>
+            <input type="text" name="nip_penandatangan"
+                   value="{{ old('nip_penandatangan') }}"
+                   placeholder="19xxxxxx xxxxxx x xxx" class="sk-input">
+          </div>
+
+          {{-- Tembusan --}}
+          <div class="md:col-span-2">
+            <label class="sk-label">Tembusan <span class="text-xs text-slate-400">— satu baris per penerima</span></label>
+            <textarea name="tembusan" rows="3"
+                      placeholder="Camat Lawang&#10;Arsip"
+                      class="sk-input resize-none">{{ old('tembusan') }}</textarea>
           </div>
         </div>
 
@@ -338,6 +405,13 @@ function filterSurat() {
   });
 }
 
-document.addEventListener('DOMContentLoaded', () => showSuratTab('daftar'));
+document.addEventListener('DOMContentLoaded', () => {
+  // Buka tab Buat jika ada error validasi
+  @if($errors->hasBag('default') || $errors->any())
+    showSuratTab('buat');
+  @else
+    showSuratTab('daftar');
+  @endif
+});
 </script>
 @endpush

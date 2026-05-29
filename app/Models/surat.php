@@ -26,11 +26,19 @@ class Surat extends Model
         'dari_user_id',
         'kepada_user_id',
         'kepada_eksternal',
+        'alamat_tujuan',
         'lampiran_paths',
+        'lampiran',
+        'tembusan',
         'status',
         'klasifikasi_keamanan',
+        'sifat_kecepatan',
+        'nama_penandatangan',
+        'jabatan_penandatangan',
+        'pangkat_penandatangan',
+        'nip_penandatangan',
         'media_surat',
-        'ttd_elektronik_qr'
+        'ttd_elektronik_qr',
     ];
 
     // Casting untuk JSON (jika lampiran_paths dipakai sebagai array)
