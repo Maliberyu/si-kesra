@@ -180,6 +180,38 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 
 // ======================
+// PWA MANIFEST
+// ======================
+Route::get('/manifest.json', function () {
+    return response()->json([
+        'name'             => 'Si-Kesra — Informasi Desa',
+        'short_name'       => 'Si-Kesra',
+        'description'      => 'Portal transparansi data pemerintahan desa',
+        'start_url'        => url('/'),
+        'scope'            => url('/'),
+        'display'          => 'standalone',
+        'background_color' => '#0f172a',
+        'theme_color'      => '#f97316',
+        'orientation'      => 'portrait-primary',
+        'lang'             => 'id',
+        'categories'       => ['government', 'productivity'],
+        'icons' => [
+            ['src' => asset('icons/icon-72.png'),  'sizes' => '72x72',   'type' => 'image/png'],
+            ['src' => asset('icons/icon-96.png'),  'sizes' => '96x96',   'type' => 'image/png'],
+            ['src' => asset('icons/icon-128.png'), 'sizes' => '128x128', 'type' => 'image/png'],
+            ['src' => asset('icons/icon-144.png'), 'sizes' => '144x144', 'type' => 'image/png'],
+            ['src' => asset('icons/icon-152.png'), 'sizes' => '152x152', 'type' => 'image/png'],
+            ['src' => asset('icons/icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any maskable'],
+            ['src' => asset('icons/icon-384.png'), 'sizes' => '384x384', 'type' => 'image/png'],
+            ['src' => asset('icons/icon-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any maskable'],
+        ],
+        'screenshots' => [
+            ['src' => asset('icons/icon-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'form_factor' => 'narrow'],
+        ],
+    ], 200, ['Content-Type' => 'application/manifest+json']);
+})->name('pwa.manifest');
+
+// ======================
 // API ROUTES (NO AUTH NEEDED)
 // ======================
 Route::prefix('api')->group(function () {

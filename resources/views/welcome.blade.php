@@ -4,6 +4,29 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Si-Kesra — Sistem Informasi Kesejahteraan Desa</title>
+
+    {{-- PWA --}}
+    <link rel="manifest" href="{{ route('pwa.manifest') }}">
+    <meta name="theme-color" content="#f97316">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="Si-Kesra">
+
+    {{-- iOS Safari --}}
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Si-Kesra">
+    <link rel="apple-touch-icon" href="{{ asset('icons/icon-152.png') }}">
+    <link rel="apple-touch-icon" sizes="152x152" href="{{ asset('icons/icon-152.png') }}">
+    <link rel="apple-touch-icon" sizes="192x192" href="{{ asset('icons/icon-192.png') }}">
+
+    {{-- Microsoft / Windows --}}
+    <meta name="msapplication-TileImage" content="{{ asset('icons/icon-144.png') }}">
+    <meta name="msapplication-TileColor" content="#f97316">
+
+    {{-- Favicon --}}
+    <link rel="icon" type="image/png" sizes="96x96" href="{{ asset('icons/icon-96.png') }}">
+    <link rel="shortcut icon" href="{{ asset('icons/icon-96.png') }}">
+
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet"/>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
@@ -83,9 +106,28 @@
         <div class="flex items-center justify-between h-16">
             {{-- Logo --}}
             <a href="#" class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-lg bg-green-800 flex items-center justify-center shadow">
-                    <i class="fa-solid fa-leaf text-white text-base"></i>
-                </div>
+                <svg width="38" height="38" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" class="flex-shrink-0 drop-shadow-sm">
+                    <defs>
+                        <linearGradient id="wl-bg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#fb923c"/>
+                            <stop offset="100%" stop-color="#c2410c"/>
+                        </linearGradient>
+                        <linearGradient id="wl-gloss" x1="0" y1="0" x2="0" y2="18" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="white" stop-opacity="0.18"/>
+                            <stop offset="100%" stop-color="white" stop-opacity="0"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="40" height="40" rx="9" fill="url(#wl-bg)"/>
+                    <rect width="40" height="20" rx="9" fill="url(#wl-gloss)"/>
+                    <polyline points="7.5,22 20,8.5 32.5,22" stroke="white" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="20" cy="8.5" r="2.3" fill="white"/>
+                    <circle cx="7.5" cy="22" r="1.6" fill="white" opacity="0.7"/>
+                    <circle cx="32.5" cy="22" r="1.6" fill="white" opacity="0.7"/>
+                    <path d="M12 22 L12 33.5 L28 33.5 L28 22" stroke="white" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                    <rect x="14" y="31" width="3" height="2.5" rx="0.5" fill="white" opacity="0.6"/>
+                    <rect x="18.5" y="29" width="3" height="4.5" rx="0.5" fill="white" opacity="0.8"/>
+                    <rect x="23" y="27" width="3" height="6.5" rx="0.5" fill="white"/>
+                </svg>
                 <div>
                     <span class="font-bold text-green-900 text-base leading-tight block">Si-Kesra</span>
                     <span class="text-xs text-gray-500 leading-tight block">Kesejahteraan Desa</span>
@@ -102,6 +144,12 @@
             </nav>
 
             <div class="flex items-center gap-3">
+                {{-- Tombol Install PWA (muncul otomatis hanya jika browser support) --}}
+                <button id="btn-install-pwa" onclick="installPWA()"
+                        class="hidden items-center gap-1.5 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold px-3 py-2 rounded-lg transition shadow-sm">
+                    <i class="fa-solid fa-download text-xs"></i>
+                    <span class="hidden sm:inline">Install App</span>
+                </button>
                 <a href="{{ route('login') }}"
                    class="hidden sm:inline-flex items-center gap-2 bg-green-800 hover:bg-green-900 text-white text-sm font-semibold px-4 py-2 rounded-lg transition shadow-sm">
                     <i class="fa-solid fa-right-to-bracket text-xs"></i> Masuk
@@ -506,9 +554,28 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
             <div>
                 <div class="flex items-center gap-2.5 mb-4">
-                    <div class="w-9 h-9 rounded-lg bg-green-800 flex items-center justify-center">
-                        <i class="fa-solid fa-leaf text-white text-sm"></i>
-                    </div>
+                    <svg width="38" height="38" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" class="flex-shrink-0">
+                        <defs>
+                            <linearGradient id="ft-bg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#fb923c"/>
+                                <stop offset="100%" stop-color="#c2410c"/>
+                            </linearGradient>
+                            <linearGradient id="ft-gloss" x1="0" y1="0" x2="0" y2="18" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="white" stop-opacity="0.18"/>
+                                <stop offset="100%" stop-color="white" stop-opacity="0"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="40" height="40" rx="9" fill="url(#ft-bg)"/>
+                        <rect width="40" height="20" rx="9" fill="url(#ft-gloss)"/>
+                        <polyline points="7.5,22 20,8.5 32.5,22" stroke="white" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="20" cy="8.5" r="2.3" fill="white"/>
+                        <circle cx="7.5" cy="22" r="1.6" fill="white" opacity="0.7"/>
+                        <circle cx="32.5" cy="22" r="1.6" fill="white" opacity="0.7"/>
+                        <path d="M12 22 L12 33.5 L28 33.5 L28 22" stroke="white" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                        <rect x="14" y="31" width="3" height="2.5" rx="0.5" fill="white" opacity="0.6"/>
+                        <rect x="18.5" y="29" width="3" height="4.5" rx="0.5" fill="white" opacity="0.8"/>
+                        <rect x="23" y="27" width="3" height="6.5" rx="0.5" fill="white"/>
+                    </svg>
                     <div>
                         <span class="font-bold text-white text-base">Si-Kesra</span>
                         <p class="text-xs text-gray-400">Sistem Informasi Kesejahteraan</p>
@@ -624,6 +691,121 @@
         </div>
     </div>
 </div>
+
+{{-- Banner iOS Install --}}
+<div id="ios-install-banner" class="hidden fixed bottom-0 left-0 right-0 z-50 p-3 safe-bottom">
+    <div class="max-w-md mx-auto bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden">
+        <div class="bg-gradient-to-r from-orange-500 to-orange-600 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <img src="{{ asset('icons/icon-72.png') }}" class="w-9 h-9 rounded-xl shadow" alt="Si-Kesra">
+                <div>
+                    <div class="text-white font-bold text-sm leading-tight">Install Si-Kesra</div>
+                    <div class="text-orange-100 text-xs">Tambahkan ke Home Screen</div>
+                </div>
+            </div>
+            <button onclick="closeIosBanner()" class="text-white/80 hover:text-white p-1">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <div class="px-4 py-3 bg-white">
+            <p class="text-gray-500 text-xs mb-3">Ikuti 2 langkah berikut untuk install di iPhone/iPad:</p>
+            <div class="flex flex-col gap-2.5">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-orange-50 border border-orange-100 flex items-center justify-center flex-shrink-0">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+                            <polyline points="16 6 12 2 8 6"/>
+                            <line x1="12" y1="2" x2="12" y2="15"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="text-xs font-semibold text-gray-800">Tap tombol <span class="text-orange-500">Bagikan</span></div>
+                        <div class="text-xs text-gray-400">Ikon kotak dengan panah ke atas di Safari</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-orange-50 border border-orange-100 flex items-center justify-center flex-shrink-0">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="18" height="18" rx="3"/>
+                            <line x1="12" y1="8" x2="12" y2="16"/>
+                            <line x1="8" y1="12" x2="16" y2="12"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="text-xs font-semibold text-gray-800">Pilih <span class="text-orange-500">"Add to Home Screen"</span></div>
+                        <div class="text-xs text-gray-400">Scroll ke bawah lalu tap tombol tersebut</div>
+                    </div>
+                </div>
+            </div>
+            {{-- Panah menunjuk ke bawah (ke tombol share) --}}
+            <div class="flex justify-center mt-3">
+                <div class="flex items-center gap-1 text-xs text-orange-400 font-medium animate-bounce">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+                    Tombol Share ada di bawah layar
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- PWA Service Worker --}}
+<script>
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+        navigator.serviceWorker.register('{{ asset("sw.js") }}', {
+            scope: '{{ url("/") }}/'
+        }).then(function(reg) {
+            console.log('SW registered:', reg.scope);
+        }).catch(function(err) {
+            console.warn('SW failed:', err);
+        });
+    });
+}
+
+// Install prompt (Android Chrome)
+let _deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', function(e) {
+    e.preventDefault();
+    _deferredPrompt = e;
+    var btn = document.getElementById('btn-install-pwa');
+    if (btn) btn.classList.remove('hidden');
+});
+
+function installPWA() {
+    if (!_deferredPrompt) return;
+    _deferredPrompt.prompt();
+    _deferredPrompt.userChoice.then(function(result) {
+        _deferredPrompt = null;
+        var btn = document.getElementById('btn-install-pwa');
+        if (btn) btn.classList.add('hidden');
+    });
+}
+
+window.addEventListener('appinstalled', function() {
+    var btn = document.getElementById('btn-install-pwa');
+    if (btn) btn.classList.add('hidden');
+});
+
+// ── iOS Safari detection ──────────────────────────────────────────────────────
+var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+var isInStandalone = ('standalone' in navigator && navigator.standalone)
+    || window.matchMedia('(display-mode: standalone)').matches;
+var iosBannerDismissed = localStorage.getItem('sikesra-ios-banner') === '1';
+
+if (isIOS && !isInStandalone && !iosBannerDismissed) {
+    // Tunda 3 detik supaya tidak langsung muncul
+    setTimeout(function() {
+        var banner = document.getElementById('ios-install-banner');
+        if (banner) banner.classList.remove('hidden');
+    }, 3000);
+}
+
+function closeIosBanner() {
+    var banner = document.getElementById('ios-install-banner');
+    if (banner) banner.classList.add('hidden');
+    localStorage.setItem('sikesra-ios-banner', '1');
+}
+</script>
 
 {{-- SCRIPTS --}}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>

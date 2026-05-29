@@ -262,9 +262,37 @@
 
         <!-- Brand -->
         <div class="flex items-center gap-3 px-5 py-5 border-b border-slate-800">
-            <div class="w-9 h-9 rounded-lg bg-orange-500 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-leaf text-white text-sm"></i>
-            </div>
+            <svg width="38" height="38" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" class="flex-shrink-0">
+                <defs>
+                    <linearGradient id="sk-bg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#fb923c"/>
+                        <stop offset="100%" stop-color="#c2410c"/>
+                    </linearGradient>
+                    <linearGradient id="sk-gloss" x1="0" y1="0" x2="0" y2="18" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="white" stop-opacity="0.18"/>
+                        <stop offset="100%" stop-color="white" stop-opacity="0"/>
+                    </linearGradient>
+                </defs>
+                <!-- Background -->
+                <rect width="40" height="40" rx="9" fill="url(#sk-bg)"/>
+                <rect width="40" height="20" rx="9" fill="url(#sk-gloss)"/>
+                <!-- Roof lines (transparent/open structure) -->
+                <polyline points="7.5,22 20,8.5 32.5,22"
+                          stroke="white" stroke-width="1.8" fill="none"
+                          stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- Network nodes (transparency = connected, open data) -->
+                <circle cx="20" cy="8.5" r="2.3" fill="white"/>
+                <circle cx="7.5" cy="22" r="1.6" fill="white" opacity="0.7"/>
+                <circle cx="32.5" cy="22" r="1.6" fill="white" opacity="0.7"/>
+                <!-- House body outline only (see-through = transparency) -->
+                <path d="M12 22 L12 33.5 L28 33.5 L28 22"
+                      stroke="white" stroke-width="1.8" fill="none"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- Ascending bars (innovation / data growth) -->
+                <rect x="14" y="31" width="3" height="2.5" rx="0.5" fill="white" opacity="0.6"/>
+                <rect x="18.5" y="29" width="3" height="4.5" rx="0.5" fill="white" opacity="0.8"/>
+                <rect x="23" y="27" width="3" height="6.5" rx="0.5" fill="white"/>
+            </svg>
             <div>
                 <div class="font-bold text-white text-base leading-tight">Si-Kesra</div>
                 <div class="text-slate-500 text-xs">Sistem Informasi Desa</div>

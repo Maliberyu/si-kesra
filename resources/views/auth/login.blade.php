@@ -36,6 +36,35 @@
         <div class="relative z-10 w-full max-w-md mx-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl overflow-hidden border border-warm-tan/30">
             <!-- Header dengan Forest Green -->
             <div class="bg-forest-green text-white py-8 px-8 text-center">
+                <!-- Logo Si-Kesra -->
+                <div class="flex justify-center mb-4">
+                    <svg width="64" height="64" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="login-sk-bg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#fb923c"/>
+                                <stop offset="100%" stop-color="#c2410c"/>
+                            </linearGradient>
+                            <linearGradient id="login-sk-gloss" x1="0" y1="0" x2="0" y2="18" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="white" stop-opacity="0.18"/>
+                                <stop offset="100%" stop-color="white" stop-opacity="0"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="40" height="40" rx="9" fill="url(#login-sk-bg)"/>
+                        <rect width="40" height="20" rx="9" fill="url(#login-sk-gloss)"/>
+                        <polyline points="7.5,22 20,8.5 32.5,22"
+                                  stroke="white" stroke-width="1.8" fill="none"
+                                  stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="20" cy="8.5" r="2.3" fill="white"/>
+                        <circle cx="7.5" cy="22" r="1.6" fill="white" opacity="0.7"/>
+                        <circle cx="32.5" cy="22" r="1.6" fill="white" opacity="0.7"/>
+                        <path d="M12 22 L12 33.5 L28 33.5 L28 22"
+                              stroke="white" stroke-width="1.8" fill="none"
+                              stroke-linecap="round" stroke-linejoin="round"/>
+                        <rect x="14" y="31" width="3" height="2.5" rx="0.5" fill="white" opacity="0.6"/>
+                        <rect x="18.5" y="29" width="3" height="4.5" rx="0.5" fill="white" opacity="0.8"/>
+                        <rect x="23" y="27" width="3" height="6.5" rx="0.5" fill="white"/>
+                    </svg>
+                </div>
                 <h2 class="text-3xl font-bold">Login Sistem Informasi Kesra</h2>
                 <p class="mt-2 text-lg opacity-90">Masuk sebagai Admin atau Staf Kesra</p>
             </div>

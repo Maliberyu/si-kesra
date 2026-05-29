@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline — Si-Kesra</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#f1f5f9;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1rem}
+  .card{background:#fff;border-radius:1.25rem;padding:2.5rem 2rem;text-align:center;max-width:380px;width:100%;box-shadow:0 4px 24px rgba(0,0,0,.08)}
+  svg{margin:0 auto 1.5rem;display:block}
+  h1{font-size:1.4rem;font-weight:700;color:#0f172a;margin-bottom:.5rem}
+  p{color:#64748b;font-size:.9rem;line-height:1.6;margin-bottom:1.5rem}
+  button{background:#f97316;color:#fff;border:none;border-radius:.6rem;padding:.75rem 2rem;font-size:.9rem;font-weight:600;cursor:pointer;transition:background .15s}
+  button:hover{background:#ea580c}
+</style>
+</head>
+<body>
+<div class="card">
+  <svg width="72" height="72" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="og" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#fb923c"/>
+        <stop offset="100%" stop-color="#c2410c"/>
+      </linearGradient>
+    </defs>
+    <rect width="40" height="40" rx="9" fill="url(#og)"/>
+    <polyline points="7.5,22 20,8.5 32.5,22" stroke="white" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="20" cy="8.5" r="2.3" fill="white"/>
+    <circle cx="7.5" cy="22" r="1.6" fill="white" opacity="0.7"/>
+    <circle cx="32.5" cy="22" r="1.6" fill="white" opacity="0.7"/>
+    <path d="M12 22 L12 33.5 L28 33.5 L28 22" stroke="white" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="14" y="31" width="3" height="2.5" rx="0.5" fill="white" opacity="0.6"/>
+    <rect x="18.5" y="29" width="3" height="4.5" rx="0.5" fill="white" opacity="0.8"/>
+    <rect x="23" y="27" width="3" height="6.5" rx="0.5" fill="white"/>
+  </svg>
+  <h1>Tidak Ada Koneksi</h1>
+  <p>Perangkat Anda sedang offline. Pastikan koneksi internet aktif lalu coba lagi.</p>
+  <button onclick="location.reload()">Coba Lagi</button>
+</div>
+</body>
+</html>
